@@ -1,55 +1,71 @@
 import { useState, useMemo, useEffect } from "react";
 import { Search, Filter, Plus, FileSearch, ArrowRight, Eye, Loader2, AlertTriangle } from "lucide-react";
 import { MEDICAL_CODES, MedicalCode, MEDICAL_CATEGORIES } from "../data/medical_codes";
-import { loadIcd10Codes } from "../data/icd10Loader";
+import { loadIcd10Codes, loadKyThuatCodes, loadViThuocCodes } from "../data/dataLoader";
 
 interface SearchPanelProps {
   onSelectCode: (code: MedicalCode) => void;
   onAddToCase: (code: MedicalCode) => void;
 }
 
-// Giới hạn số dòng render ra DOM cùng lúc để tránh giật lag khi danh mục
-// ICD-10 đầy đủ có tới 15.844 mã. Người dùng được nhắc thu hẹp tìm kiếm.
+// Giới hạn số dòng render ra DOM cùng lúc để tránh giật lag khi các danh mục lớn
+// (ICD-10, Dịch vụ kỹ thuật...) có tới hàng chục nghìn mã. Người dùng được nhắc thu hẹp tìm kiếm.
 const MAX_RENDERED_RESULTS = 200;
 
-export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState<string>("all");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-
-  // Danh mục ICD-10 đầy đủ được nạp bất đồng bộ (không nằm trong bundle JS ban đầu)
-  const [icd10Codes, setIcd10Codes] = useState<MedicalCode[]>([]);
-  const [icd10Loading, setIcd10Loading] = useState(true);
-  const [icd10Error, setIcd10Error] = useState<string | null>(null);
+/**
+ * Hook dùng chung để tải bất đồng bộ 1 bộ dữ liệu lớn (ICD-10 / Dịch vụ kỹ thuật / Vị thuốc YHCT)
+ * từ file tĩnh trong public/data, có cache ở tầng loader nên chỉ thực sự fetch 1 lần / phiên.
+ */
+function useRemoteCodes(loader: () => Promise<MedicalCode[]>, errorLabel: string) {
+  const [codes, setCodes] = useState<MedicalCode[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setIcd10Loading(true);
-    setIcd10Error(null);
+    setLoading(true);
+    setError(null);
 
-    loadIcd10Codes()
-      .then((codes) => {
+    loader()
+      .then((result) => {
         if (!cancelled) {
-          setIcd10Codes(codes);
-          setIcd10Loading(false);
+          setCodes(result);
+          setLoading(false);
         }
       })
       .catch((err: Error) => {
         if (!cancelled) {
-          setIcd10Error(err.message || "Không thể tải danh mục ICD-10 đầy đủ.");
-          setIcd10Loading(false);
+          setError(err.message || `Không thể tải ${errorLabel}.`);
+          setLoading(false);
         }
       });
 
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Gộp danh mục YHCT / Dược liệu (biên soạn thủ công) với toàn bộ ICD-10 (15.844 mã, tải riêng)
+  return { codes, loading, error };
+}
+
+export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedType, setSelectedType] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
+  // 3 danh mục lớn được nạp bất đồng bộ song song (không nằm trong bundle JS ban đầu)
+  const icd10 = useRemoteCodes(loadIcd10Codes, "danh mục ICD-10 đầy đủ");
+  const kyThuat = useRemoteCodes(loadKyThuatCodes, "danh mục Dịch vụ kỹ thuật (Phụ lục 01)");
+  const viThuoc = useRemoteCodes(loadViThuocCodes, "danh mục Vị thuốc YHCT (Thông tư 06)");
+
+  const remoteLoading = icd10.loading || kyThuat.loading || viThuoc.loading;
+  const remoteErrors = [icd10.error, kyThuat.error, viThuoc.error].filter(Boolean) as string[];
+
+  // Gộp danh mục bệnh danh YHCT (biên soạn thủ công, nhỏ) với 3 bộ dữ liệu lớn tải riêng
   const allCodes = useMemo(() => {
-    return [...icd10Codes, ...MEDICAL_CODES];
-  }, [icd10Codes]);
+    return [...icd10.codes, ...kyThuat.codes, ...viThuoc.codes, ...MEDICAL_CODES];
+  }, [icd10.codes, kyThuat.codes, viThuoc.codes]);
 
   // Get distinct categories for the selected type to populate second filter
   const categoriesList = useMemo(() => {
@@ -63,6 +79,7 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
   const filteredCodes = useMemo(() => {
     return allCodes.filter((item) => {
       // 1. Filter by type
+
       if (selectedType !== "all" && item.type !== selectedType) {
         return false;
       }
@@ -132,13 +149,13 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
           <div>
             <h3 className="text-sm font-bold text-slate-800 font-display">Tra cứu nhanh danh mục</h3>
             <p className="text-[11px] text-slate-400 font-sans">
-              {icd10Loading
-                ? "Đang tải đầy đủ danh mục ICD-10 (15.844 mã)..."
+              {remoteLoading
+                ? "Đang tải đầy đủ danh mục ICD-10, Dịch vụ kỹ thuật & Vị thuốc YHCT..."
                 : "Tìm kiếm tức thì theo Mã số hoặc Tên y học"}
             </p>
           </div>
         </div>
-        {icd10Loading ? (
+        {remoteLoading ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
             <Loader2 className="h-3 w-3 animate-spin" />
             Đang tải...
@@ -150,10 +167,10 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
         )}
       </div>
 
-      {icd10Error && (
-        <div className="flex items-center gap-2 bg-rose-50 text-rose-700 text-xs px-3 py-2 rounded-xl border border-rose-100">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>{icd10Error} Danh mục YHCT / Dược liệu vẫn hoạt động bình thường.</span>
+      {remoteErrors.length > 0 && (
+        <div className="flex items-start gap-2 bg-rose-50 text-rose-700 text-xs px-3 py-2 rounded-xl border border-rose-100">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+          <span>{remoteErrors.join(" ")} Các danh mục còn lại vẫn hoạt động bình thường.</span>
         </div>
       )}
 
@@ -213,10 +230,10 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
 
       {/* Results List */}
       <div className="max-h-[380px] overflow-y-auto space-y-2 pr-1">
-        {icd10Loading && filteredCodes.length === 0 ? (
+        {remoteLoading && filteredCodes.length === 0 ? (
           <div className="text-center py-10 text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
             <Loader2 className="h-8 w-8 mx-auto text-slate-300 mb-2 animate-spin" />
-            <p className="text-xs font-medium">Đang tải danh mục ICD-10 đầy đủ...</p>
+            <p className="text-xs font-medium">Đang tải danh mục đầy đủ...</p>
           </div>
         ) : filteredCodes.length === 0 ? (
           <div className="text-center py-10 text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">

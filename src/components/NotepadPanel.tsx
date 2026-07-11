@@ -81,7 +81,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
   // Build raw slate text to copy to HIS terminal
   const buildSlateText = () => {
     let text = `==================================================\n`;
-    text += `BẢNG TỔNG HỢP MÃ CHẨN ĐOÁN & CHI PHÍ BHYT (TT 06 & QĐ 1849)\n`;
+    text += `BẢNG TỔNG HỢP MÃ CHẨN ĐOÁN & CHI PHÍ BHYT (TT 06 & Phụ lục 01)\n`;
     text += `==================================================\n`;
     text += `Bệnh nhân: ${patientName || "Chưa nhập họ tên"}\n`;
     text += `Mã số thẻ BHYT: ${insuranceId || "Chưa nhập mã thẻ"}\n`;
@@ -98,7 +98,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
     }
     text += `\n`;
 
-    text += `[2] DỊCH VỤ KỸ THUẬT & THỦ THUẬT (QĐ 1849):\n`;
+    text += `[2] DỊCH VỤ KỸ THUẬT & THỦ THUẬT (Phụ lục 01):\n`;
     if (patientCase.procedures.length === 0) {
       text += ` - (Chưa chỉ định dịch vụ kỹ thuật)\n`;
     } else {
@@ -204,7 +204,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
             </tbody>
           </table>
 
-          <h3>II. DANH MỤC THỦ THUẬT / DỊCH VỤ KỸ THUẬT (QĐ 1849/QĐ-BYT)</h3>
+          <h3>II. DANH MỤC THỦ THUẬT / DỊCH VỤ KỸ THUẬT (Phụ lục 01)</h3>
           <table class="data-table">
             <thead>
               <tr>
@@ -403,7 +403,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
         {/* Added Procedures */}
         <div className="space-y-1.5">
           <span className="text-[9.5px] uppercase font-bold text-slate-400 tracking-wider block">
-            Dịch vụ kỹ thuật (QĐ 1849) ({patientCase.procedures.length})
+            Dịch vụ kỹ thuật (Phụ lục 01) ({patientCase.procedures.length})
           </span>
           {patientCase.procedures.length === 0 ? (
             <p className="text-[10px] text-slate-500 italic pl-1">Chưa chọn thủ thuật nào...</p>

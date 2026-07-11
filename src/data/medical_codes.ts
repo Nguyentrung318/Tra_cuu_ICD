@@ -36,6 +36,74 @@ export const ICD10_CHAPTERS: string[] = [
   "Mã phục vụ những mục đích đặc biệt (U00-U85)"
 ];
 
+// Đầy đủ 28 chương Danh mục Dịch vụ kỹ thuật khám bệnh, chữa bệnh (Phụ lục 01),
+// trích trực tiếp từ bộ dữ liệu 19.438 dịch vụ kỹ thuật (public/data/ky_thuat.json)
+export const KY_THUAT_CHAPTERS: string[] = [
+  "01. HỒI SỨC CẤP CỨU VÀ CHỐNG ĐỘC",
+  "02. NỘI KHOA",
+  "03. NHI KHOA",
+  "04. LAO (NGOẠI LAO)",
+  "05. DA LIỄU",
+  "06. TÂM THẦN",
+  "07. NỘI TIẾT",
+  "08. Y HỌC CỔ TRUYỀN",
+  "09. GÂY MÊ HỒI SỨC",
+  "10. NGOẠI KHOA",
+  "11. BỎNG",
+  "12. UNG BƯỚU",
+  "13. PHỤ SẢN",
+  "14. MẮT",
+  "15. TAI MŨI HỌNG",
+  "16. RĂNG HÀM MẶT",
+  "17. PHỤC HỒI CHỨC NĂNG",
+  "18. ĐIỆN QUANG",
+  "19. Y HỌC HẠT NHÂN",
+  "20. NỘI SOI CHẨN ĐOÁN CAN THIỆP",
+  "21. THĂM DÒ CHỨC NĂNG",
+  "22. HUYẾT HỌC TRUYỀN MÁU",
+  "23. HÓA SINH",
+  "24. VI SINH - KÝ SINH TRÙNG",
+  "25. GIẢI PHẪU BỆNH",
+  "26. VI PHẪU",
+  "27. PHẪU THUẬT NỘI SOI",
+  "28. PHẪU THUẬT TẠO HÌNH THẨM MỸ"
+];
+
+// Đầy đủ 30 nhóm dược lý Danh mục Vị thuốc Y học cổ truyền (Thông tư 06/2026/TT-BYT),
+// trích trực tiếp từ bộ dữ liệu 349 vị thuốc (public/data/vi_thuoc.json)
+export const VI_THUOC_GROUPS: string[] = [
+  "I. Nhóm phát tán phong hàn",
+  "II. Nhóm phát tán phong nhiệt",
+  "III. Nhóm phát tán phong thấp",
+  "IV. Nhóm thuốc trừ hàn",
+  "V. Nhóm hồi dương cứu nghịch",
+  "VI. Nhóm thanh nhiệt giải thử",
+  "VII. Nhóm thanh nhiệt giải độc",
+  "VIII. Nhóm thanh nhiệt tả hỏa",
+  "IX. Nhóm thanh nhiệt táo thấp",
+  "X. Nhóm thanh nhiệt lương huyết",
+  "XI. Nhóm thuốc trừ đàm",
+  "XII. Nhóm thuốc chỉ khái bình suyễn",
+  "XIII. Nhóm thuốc bình can tức phong",
+  "XIV. Nhóm thuốc an thần",
+  "XV. Nhóm thuốc khai khiếu",
+  "XVI. Nhóm thuốc hành khí",
+  "XVII. Nhóm thuốc hoạt huyết, khứ ứ",
+  "XVIII. Nhóm thuốc chỉ huyết",
+  "XIX. Nhóm thuốc thẩm thấp lợi thủy",
+  "XX. Nhóm thuốc trục thủy",
+  "XXI. Thuốc tả hạ, nhuận hạ",
+  "XXII. Nhóm thuốc hóa thấp tiêu đạo",
+  "XXIII. Nhóm thuốc thu liễm, cố sáp",
+  "XXIV. Nhóm thuốc an thai",
+  "XXV. Nhóm thuốc bổ huyết",
+  "XXVI. Nhóm thuốc bổ âm",
+  "XXVII. Nhóm thuốc bổ dương",
+  "XXVIII. Nhóm thuốc bổ khí",
+  "XXIX. Nhóm thuốc dùng ngoài",
+  "XXX. Nhóm thuốc trị giun sán"
+];
+
 export const MEDICAL_CATEGORIES = {
   icd10: ICD10_CHAPTERS,
   yhct_disease: [
@@ -45,24 +113,13 @@ export const MEDICAL_CATEGORIES = {
     "Bệnh khớp - Cột sống (Cơ xương khớp)",
     "Bệnh can đởm / Tâm mạch (Tuần hoàn - Thần kinh)"
   ],
-  yhct_procedure: [
-    "Châm cứu và Trị liệu huyệt",
-    "Trị liệu vật lý & Cơ học cổ truyền",
-    "Xông hơi & Ngâm tẩm thảo dược",
-    "Thủ thuật phục hồi chức năng cổ truyền"
-  ],
-  herb_tt06: [
-    "Nhóm bổ khí / bổ dương",
-    "Nhóm bổ huyết / dưỡng âm",
-    "Nhóm hoạt huyết / hóa ứ",
-    "Nhóm thanh nhiệt / giải độc",
-    "Nhóm kiện tỳ / vị"
-  ]
+  yhct_procedure: KY_THUAT_CHAPTERS,
+  herb_tt06: VI_THUOC_GROUPS
 };
 
 // Ghi chú lâm sàng / hướng dẫn thanh toán BHYT được biên soạn thủ công cho một số
 // mã ICD-10 thường gặp nhất tại phòng khám. Nội dung này được "overlay" (gắn đè)
-// lên bản ghi tương ứng lấy từ bộ dữ liệu ICD-10 đầy đủ 15.844 mã (xem icd10Loader.ts),
+// lên bản ghi tương ứng lấy từ bộ dữ liệu ICD-10 đầy đủ 15.844 mã (xem dataLoader.ts),
 // giúp giữ lại các ghi chú giá trị mà vẫn có toàn bộ danh mục ICD-10 chính thức.
 export const CURATED_ICD10_NOTES: Record<string, { note?: string; guideline?: string }> = {
   "A09": {
@@ -139,10 +196,13 @@ export const CURATED_ICD10_NOTES: Record<string, { note?: string; guideline?: st
   }
 };
 
-// MEDICAL_CODES giờ chỉ chứa danh mục Y học cổ truyền (YHCT) và Dược liệu (TT06)
-// được biên soạn thủ công. Toàn bộ danh mục ICD-10 (15.844 mã) được tải riêng,
-// bất đồng bộ, từ public/data/icd10.json thông qua icd10Loader.ts để tránh
-// làm phình to bundle JS ban đầu của ứng dụng.
+// MEDICAL_CODES giờ chỉ chứa 9 bệnh danh Y học cổ truyền (đối chiếu ICD-10 theo QĐ 1849),
+// biên soạn thủ công. Ba danh mục lớn còn lại được tải riêng, bất đồng bộ, để tránh
+// làm phình to bundle JS ban đầu của ứng dụng:
+//  - ICD-10 đầy đủ (15.844 mã)          → public/data/icd10.json
+//  - Dịch vụ kỹ thuật, Phụ lục 01 (19.438 mã) → public/data/ky_thuat.json
+//  - Vị thuốc YHCT, Thông tư 06 (349 vị)      → public/data/vi_thuoc.json
+// Xem src/data/dataLoader.ts
 export const MEDICAL_CODES: MedicalCode[] = [
   // --- Bệnh danh Y học cổ truyền (Mapped to ICD-10 under QĐ 1849) ---
   {
@@ -226,144 +286,4 @@ export const MEDICAL_CODES: MedicalCode[] = [
     note: "Thanh nhiệt thông lâm, lợi niệu tiêu thũng đối chiếu N39.0.",
     guideline: "Châm cứu huyệt Khúc cốt, Trung cực, Tam âm giao. Bài thuốc Bát chính tán."
   },
-
-  // --- Dịch vụ kỹ thuật Y học cổ truyền (Procedues under QĐ 1849/QĐ-BYT) ---
-  {
-    code: "DVKT.1849.01",
-    name: "Điện châm (Phương pháp điện châm trị liệu)",
-    englishName: "Electro-acupuncture therapy",
-    type: "yhct_procedure",
-    category: "Châm cứu và Trị liệu huyệt",
-    note: "Thanh toán tối đa 1 lần/ngày, không quá 15 ngày cho một đợt điều trị ngoại trú.",
-    guideline: "Chỉ định: Các hội chứng đau cấp và mạn tính (đau lưng, đau khớp), liệt nửa người, liệt mặt ngoại biên, mất ngủ."
-  },
-  {
-    code: "DVKT.1849.02",
-    name: "Thủy châm (Thủ thuật tiêm thuốc vào huyệt)",
-    englishName: "Acupoint injection therapy",
-    type: "yhct_procedure",
-    category: "Châm cứu và Trị liệu huyệt",
-    note: "Chỉ chi trả khi sử dụng các loại thuốc bổ thần kinh nhóm B, thuốc giảm đau được Bộ Y tế cho phép thủy châm.",
-    guideline: "Chỉ định: Đau thần kinh tọa, đau vai gáy, di chứng liệt. Chống chỉ định: Huyệt vùng đầu mặt nhạy cảm, vùng da nhiễm trùng."
-  },
-  {
-    code: "DVKT.1849.03",
-    name: "Cứu ngải (Phương pháp ôn châm / cứu ngải trị liệu)",
-    englishName: "Moxibustion therapy",
-    type: "yhct_procedure",
-    category: "Châm cứu và Trị liệu huyệt",
-    note: "Được thanh toán đồng thời với điện châm khi điều trị các bệnh lý thể hàn (phong hàn, tỳ vị hư hàn).",
-    guideline: "Sử dụng điếu ngải hoặc mồi ngải đặt trên kim châm cứu. Đề phòng bỏng da và thông thoáng phòng tránh ngạt khói."
-  },
-  {
-    code: "DVKT.1849.04",
-    name: "Xoa bóp bấm huyệt bộ phận / toàn thân",
-    englishName: "Traditional therapeutic massage and acupressure",
-    type: "yhct_procedure",
-    category: "Trị liệu vật lý & Cơ học cổ truyền",
-    note: "Giới hạn định mức thời gian tối thiểu 20-30 phút/lần thực hiện bởi kỹ thuật viên Đông y có chứng chỉ hành nghề.",
-    guideline: "Chỉ định: Thoái hóa cột sống, co thắt cơ vùng cổ vai gáy, mệt mỏi suy nhược cơ thể. Tránh xoa bóp vùng khớp viêm cấp."
-  },
-  {
-    code: "DVKT.1849.05",
-    name: "Giác hơi điều trị",
-    englishName: "Cupping therapy",
-    type: "yhct_procedure",
-    category: "Trị liệu vật lý & Cơ học cổ truyền",
-    note: "Thanh toán điều trị cảm cúm phong hàn, đau lưng mỏi cơ cơ năng.",
-    guideline: "Chỉ định: Đau mỏi cơ vùng lưng, vai gáy do nhiễm lạnh. Chống chỉ định: Trẻ nhỏ, người suy kiệt, vùng da lở loét."
-  },
-  {
-    code: "DVKT.1849.06",
-    name: "Ngâm chân thuốc y học cổ truyền ngoại trú",
-    englishName: "Medicinal herbal foot bath",
-    type: "yhct_procedure",
-    category: "Xông hơi & Ngâm tẩm thảo dược",
-    note: "Thanh toán tối đa 10 ngày/đợt điều trị. Chi trả chi phí dược liệu ngâm chân trong danh mục BHYT.",
-    guideline: "Nhiệt độ nước ngâm từ 38-40 độ C, ngâm từ 15-20 phút. Chỉ định cho chứng mất ngủ, đau khớp bàn chân, lạnh chi."
-  },
-  {
-    code: "DVKT.1849.07",
-    name: "Xông hơi thuốc cổ truyền toàn thân / bộ phận",
-    englishName: "Herbal steam sauna therapy",
-    type: "yhct_procedure",
-    category: "Xông hơi & Ngâm tẩm thảo dược",
-    note: "Áp dụng cho bệnh nhân nội trú hoặc ngoại trú điều trị phục hồi chức năng/cảm mạo nặng.",
-    guideline: "Theo dõi sát huyết áp trước và sau xông hơi. Ngừng xông khi có biểu hiện hoa mắt, vã mồ hôi nhiều (thoát dương)."
-  },
-  {
-    code: "DVKT.1849.08",
-    name: "Đắp thuốc thảo dược tiêu viêm giảm đau tại khớp",
-    englishName: "Herbal poultice application",
-    type: "yhct_procedure",
-    category: "Thủ thuật phục hồi chức năng cổ truyền",
-    note: "Áp dụng kết hợp điều trị thoái hóa khớp gối, sưng nề chấn thương phần mềm chu kỳ bán cấp.",
-    guideline: "Thời gian bó/đắp thuốc từ 2-4 giờ/ngày. Theo dõi dị ứng da vùng đắp thuốc y học cổ truyền."
-  },
-
-  // --- Danh mục thuốc thảo dược Thông tư 06/2026/TT-BYT ---
-  {
-    code: "TT06.HERB.01",
-    name: "Nhân sâm (Radix Ginseng)",
-    type: "herb_tt06",
-    category: "Nhóm bổ khí / bổ dương",
-    note: "Chỉ định đặc biệt được thanh toán BHYT tỷ lệ 50% - 100% khi điều trị suy kiệt nặng, shock, truỵ tim mạch.",
-    guideline: "Liều dùng 2g - 10g/ngày. Chống chỉ định khi đang bị tiêu chảy cấp, đầy bụng, tăng huyết áp kịch phát."
-  },
-  {
-    code: "TT06.HERB.02",
-    name: "Đương quy (Radix Angelicae Sinensis)",
-    type: "herb_tt06",
-    category: "Nhóm bổ huyết / dưỡng âm",
-    note: "Vị thuốc bổ huyết hàng đầu, thanh toán BHYT đầy đủ trong các thang thuốc y học cổ truyền.",
-    guideline: "Liều dùng 4g - 12g/ngày. Chỉ định: Thiếu máu, kinh nguyệt không đều, đau nhức cơ khớp thể huyết hư, táo bón."
-  },
-  {
-    code: "TT06.HERB.03",
-    name: "Hoàng kỳ (Radix Astragali)",
-    type: "herb_tt06",
-    category: "Nhóm bổ khí / bổ dương",
-    note: "Vị thuốc bổ khí thăng dương, thanh toán đầy đủ trong danh mục thuốc cổ truyền của cơ sở y tế tuyến 3 trở lên.",
-    guideline: "Liều dùng 8g - 24g/ngày. Chỉ định: Suy nhược cơ thể, sa tử cung, sa dạ dày, mồ hôi trộm (tự hãn), vết loét lâu lành."
-  },
-  {
-    code: "TT06.HERB.04",
-    name: "Đan sâm (Radix Salviae Miltiorrhizae)",
-    type: "herb_tt06",
-    category: "Nhóm hoạt huyết / hóa ứ",
-    note: "Thanh toán BHYT trong điều trị đau thắt ngực, tai biến mạch máu não, đau kinh niên do ứ huyết.",
-    guideline: "Liều dùng 6g - 15g/ngày. Có tác dụng tương tự như hoạt chất chống đông máu, cần thận trọng khi phối hợp thuốc Tây y khác."
-  },
-  {
-    code: "TT06.HERB.05",
-    name: "Kim ngân hoa (Flos Lonicerae Japonicae)",
-    type: "herb_tt06",
-    category: "Nhóm thanh nhiệt / giải độc",
-    note: "Được chi trả hoàn toàn. Kháng sinh thực vật lành tính điều trị mụn nhọt, viêm đường hô hấp, dị ứng.",
-    guideline: "Liều dùng 8g - 16g/ngày (hoa tươi) hoặc 4g - 12g/ngày (nụ hoa khô). Thận trọng với người tỳ vị hư hàn, tiêu chảy lạnh."
-  },
-  {
-    code: "TT06.HERB.06",
-    name: "Bạch truật (Rhizoma Atractylodis Macrocephalae)",
-    type: "herb_tt06",
-    category: "Nhóm kiện tỳ / vị",
-    note: "Thanh toán đầy đủ. Vị thuốc kiện tỳ táo thấp, trị chứng tỳ hư đầy bụng, ăn kém, tiêu chảy kéo dài.",
-    guideline: "Liều dùng 6g - 12g/ngày. Sao vàng để tăng tính kiện tỳ, sao cháy để chỉ tả tiêu chảy."
-  },
-  {
-    code: "TT06.HERB.07",
-    name: "Địa hoàng / Thục địa (Radix Rehmanniae Praeparata)",
-    type: "herb_tt06",
-    category: "Nhóm bổ huyết / dưỡng âm",
-    note: "Vị thuốc bổ thận âm cốt lõi, thanh toán BHYT đầy đủ trong các bài thuốc bổ can thận (Lục vị địa hoàng).",
-    guideline: "Liều dùng 8g - 20g/ngày. Có thể gây đầy bụng nấc cụt ở người có tỳ vị hư hàn (cần gia thêm gừng hoặc sa nhân)."
-  },
-  {
-    code: "TT06.HERB.08",
-    name: "Cam thảo bắc (Radix Glycyrrhizae)",
-    type: "herb_tt06",
-    category: "Nhóm kiện tỳ / vị",
-    note: "Sử dụng làm sứ dược điều hòa vị thuốc trong hầu hết các thang thuốc cổ truyền, chi trả đầy đủ.",
-    guideline: "Liều dùng 2g - 8g/ngày. Tránh lạm dụng liều cao kéo dài (>4 tuần) vì có thể gây giữ nước, hạ kali máu và tăng huyết áp."
-  }
 ];

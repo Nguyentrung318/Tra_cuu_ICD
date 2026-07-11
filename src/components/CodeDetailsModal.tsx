@@ -75,7 +75,7 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
       case "yhct_disease":
         return "Bệnh Danh YHCT (QĐ 1849)";
       case "yhct_procedure":
-        return "Thủ Thuật/DVKT (QĐ 1849)";
+        return "Dịch vụ kỹ thuật (Phụ lục 01)";
       case "herb_tt06":
         return "Dược Liệu/Vị Thuốc (TT 06)";
       default:
