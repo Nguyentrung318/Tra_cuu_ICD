@@ -1,8 +1,8 @@
-// AI giải thích mã y khoa dùng Groq API (model llama-3.3-70b-versatile).
+// AI giải thích mã y khoa dùng Groq API (model openai/gpt-oss-120b).
 // Cần biến môi trường GROQ_API_KEY trên Netlify; có thể đổi model bằng GROQ_MODEL.
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
 
 export const handler = async (event: any) => {
   const headers = {
