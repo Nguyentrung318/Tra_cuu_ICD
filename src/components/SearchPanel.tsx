@@ -6,7 +6,7 @@ import { normalizeSearchText, scoreSearchResult } from "../data/searchUtils";
 
 interface SearchPanelProps {
   onSelectCode: (code: MedicalCode) => void;
-  onAddToCase: (code: MedicalCode) => void;
+  onAddDiagnosis: (code: MedicalCode) => void;
 }
 
 // Giới hạn số dòng render ra DOM cùng lúc để tránh giật lag khi các danh mục lớn
@@ -50,7 +50,7 @@ function useRemoteCodes(loader: () => Promise<MedicalCode[]>, errorLabel: string
   return { codes, loading, error };
 }
 
-export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelProps) {
+export default function SearchPanel({ onSelectCode, onAddDiagnosis }: SearchPanelProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -318,13 +318,15 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
                 >
                   <Eye className="h-4 w-4" />
                 </button>
-                <button
-                  onClick={() => onAddToCase(item)}
-                  className="p-2 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg transition cursor-pointer"
-                  title="Thêm vào HS bệnh án"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
+                {item.type === 'icd10' && (
+                  <button
+                    onClick={() => onAddDiagnosis(item)}
+                    className="p-2 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg transition cursor-pointer"
+                    title="Thêm mã vào đánh giá Thuốc – ICD"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             </div>
           ))

@@ -16,7 +16,7 @@ export default function MedicalHeader() {
             <h1 className="text-xl font-bold font-display text-slate-800 tracking-tight flex items-center gap-2">
               Mã Y Khoa Pro
               <span className="text-xs bg-brand-100 text-brand-800 px-2 py-0.5 rounded-full font-medium font-sans">
-                v1.4 (2026)
+                v1.5 (2026)
               </span>
             </h1>
             <p className="text-xs text-slate-500 font-sans mt-0.5">

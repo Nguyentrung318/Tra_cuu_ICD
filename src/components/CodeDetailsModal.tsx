@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { X, Sparkles, AlertCircle, CheckCircle, FileText, Pill, ShieldAlert, Copy, RefreshCw } from "lucide-react";
 import { MedicalCode } from "../data/medical_codes";
+import MarkdownText from "./MarkdownText";
 
 interface CodeDetailsModalProps {
   codeItem: MedicalCode | null;
@@ -245,8 +246,8 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
                 </div>
 
                 {/* Styled explanation response */}
-                <div className="bg-slate-900 text-slate-100 p-5 rounded-2xl font-mono text-xs overflow-x-auto leading-relaxed max-h-[350px] overflow-y-auto whitespace-pre-wrap border border-slate-800 shadow-inner">
-                  {explanation}
+                <div className="bg-white text-slate-700 p-5 rounded-2xl text-xs leading-relaxed max-h-[350px] overflow-y-auto border border-slate-200 shadow-inner">
+                  <MarkdownText text={explanation} />
                 </div>
 
                 <div className="flex items-center gap-2 text-[10px] text-amber-600 bg-amber-50/50 p-3 rounded-lg border border-amber-100/60 leading-relaxed">

@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Sparkles, BrainCircuit, Activity, Heart, ArrowRight, Plus, RefreshCw, ClipboardCheck, Info, FileText, AlertCircle } from "lucide-react";
 import { AiSearchResult } from "../types";
 import { MedicalCode } from "../data/medical_codes";
+import MarkdownText from "./MarkdownText";
 
 interface AiAssistantPanelProps {
   onSelectCode: (code: MedicalCode) => void;
-  onAddToCase: (code: MedicalCode) => void;
+  onAddDiagnosis: (code: MedicalCode) => void;
 }
 
 const PRESET_CLINICAL_CASES = [
@@ -30,7 +31,7 @@ const LOADING_MED_TIPS = [
   "Đang gợi ý vị thuốc YHCT phù hợp... Đơn giá và điều kiện thanh toán cần đối chiếu danh mục hiện hành của bệnh viện."
 ];
 
-export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssistantPanelProps) {
+export default function AiAssistantPanel({ onSelectCode, onAddDiagnosis }: AiAssistantPanelProps) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AiSearchResult | null>(null);
@@ -86,7 +87,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
       mappingCode,
       note: "Do AI đề xuất dựa trên phân tích hồ sơ lâm sàng."
     };
-    onAddToCase(virtualCode);
+    onAddDiagnosis(virtualCode);
   };
 
   const handleViewCodeDetailsWrapper = (code: string, name: string, type: 'icd10' | 'yhct_disease' | 'yhct_procedure' | 'herb_tt06', mappingCode?: string) => {
@@ -207,7 +208,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
               <Activity className="h-3.5 w-3.5 text-brand-600" />
               Tóm tắt Phân tích Bệnh Án
             </h4>
-            <p className="text-xs text-slate-600 leading-relaxed font-sans">{result.clinicalAnalysis}</p>
+            <div className="text-xs text-slate-600 leading-relaxed font-sans"><MarkdownText text={result.clinicalAnalysis} /></div>
           </div>
 
           {/* ICD-10 suggestions */}
@@ -322,12 +323,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
                       >
                         Chi tiết
                       </button>
-                      <button
-                        onClick={() => handleAddToCaseWrapper(proc.code, proc.name, "yhct_procedure")}
-                        className="p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded transition cursor-pointer"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
+                      
                     </div>
                   </div>
                 ))}
@@ -366,12 +362,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
                       >
                         Chi tiết
                       </button>
-                      <button
-                        onClick={() => handleAddToCaseWrapper(herb.code, herb.name, "herb_tt06")}
-                        className="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded transition cursor-pointer"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
+                      
                     </div>
                   </div>
                 ))}
@@ -385,7 +376,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
               <ClipboardCheck className="h-4 w-4 text-emerald-600 animate-pulse" />
               Gợi ý rà soát hồ sơ trước khi gửi giám định (tham khảo)
             </h4>
-            <p className="text-xs text-emerald-700 leading-relaxed font-sans font-medium">{result.billingTips}</p>
+            <div className="text-xs text-emerald-700 leading-relaxed font-sans font-medium"><MarkdownText text={result.billingTips} /></div>
           </div>
 
         </div>
