@@ -27,7 +27,7 @@ Repo đã có sẵn `netlify.toml` cấu hình đầy đủ:
 - 1 redirect catch-all `/* → /index.html` để React Router (SPA) hoạt động khi tải lại trang — file tĩnh có sẵn trong `dist` (kể cả `dist/data/icd10.json`) vẫn được ưu tiên phục vụ trực tiếp, không bị redirect này ghi đè.
 
 Các bước:
-1. Đăng nhập Netlify → **Add new site → Import an existing project** → chọn repo GitHub `Trunglc318/Tra_cuu_ma_ICD`.
+1. Đăng nhập Netlify → **Add new site → Import an existing project** → chọn repo GitHub `Nguyentrung318/Tra_cuu_ICD`.
 2. Build command và Publish directory Netlify sẽ tự nhận theo `netlify.toml` (`npm run build` / `dist`) — không cần chỉnh gì thêm.
 3. Vào **Site configuration → Environment variables**, thêm biến `GEMINI_API_KEY` (khóa Gemini API) — Netlify Functions (`netlify/functions/gemini-search.ts`, `gemini-explain.ts`) đọc biến này khi chạy.
 4. Deploy. File `public/data/icd10.json` (~4,5MB, gzip còn ~540KB) sẽ được Netlify build vào `dist/data/icd10.json` và tự động nén khi phục vụ — không cần cấu hình gì thêm.
