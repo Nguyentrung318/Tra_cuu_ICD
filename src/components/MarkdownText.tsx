@@ -4,7 +4,8 @@ import React from "react";
 // tiêu đề #, đậm **, nghiêng *, danh sách - / 1., bảng |...|, đoạn văn.
 // Dùng cho nội dung AI trả về để không hiện ký tự Markdown thô.
 
-function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
+function renderInline(rawText: string, keyPrefix: string): React.ReactNode[] {
+  const text = rawText.replace(/<br\s*\/?>/gi, " ").replace(/<\/?(b|i|strong|em|span|p)>/gi, "");
   const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).filter(Boolean);
   return parts.map((part, i) => {
     const key = `${keyPrefix}-${i}`;
@@ -94,6 +95,32 @@ export default function MarkdownText({ text }: { text: string }) {
       continue;
     }
 
+    // Đường kẻ ngang
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      blocks.push(<hr key={`b${blockKey++}`} className="border-slate-200 my-2" />);
+      i += 1;
+      continue;
+    }
+
+    // Trích dẫn > ...
+    if (trimmed.startsWith(">")) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+        i += 1;
+      }
+      const key = `b${blockKey++}`;
+      blocks.push(
+        <blockquote
+          key={key}
+          className="border-l-2 border-slate-300 pl-3 my-1 text-slate-500 italic"
+        >
+          {renderInline(quoteLines.join(" "), key)}
+        </blockquote>
+      );
+      continue;
+    }
+
     // Tiêu đề
     const heading = trimmed.match(/^(#{1,4})\s+(.*)$/);
     if (heading) {
@@ -158,7 +185,9 @@ export default function MarkdownText({ text }: { text: string }) {
         /^#{1,4}\s+/.test(next) ||
         /^[-*•]\s+/.test(next) ||
         /^\d+[.)]\s+/.test(next) ||
-        next.startsWith("|")
+        next.startsWith("|") ||
+        next.startsWith(">") ||
+        /^(-{3,}|\*{3,}|_{3,})$/.test(next)
       ) {
         break;
       }
