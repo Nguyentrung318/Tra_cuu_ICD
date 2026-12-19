@@ -57,18 +57,18 @@ Mã: "${code}"
 Tên danh mục: "${name || 'Không rõ'}"
 Loại mã: "${type || 'Không rõ'}"
 
-Vui lòng cung cấp thông tin bằng tiếng Việt có cấu trúc đẹp mắt gồm các mục sau:
-1. Định nghĩa & Ý nghĩa Lâm sàng dưới góc nhìn chuyên môn.
-2. Tiêu chuẩn chẩn đoán / Chỉ định kỹ thuật chuẩn để được thanh toán BHYT.
-3. Hướng dẫn ghi hồ sơ bệnh án tránh bị xuất toán theo Thông tư 06/2026/TT-BYT hoặc Quyết định 1849/QĐ-BYT.
-4. Gợi ý các vị thuốc thảo dược hoặc thủ thuật Đông - Tây y phối hợp khuyên dùng.
-5. Những lỗi thường gặp khi giám định BHYT đối với mã này (Ví dụ: thiếu chẩn đoán kèm theo, chỉ định quá ngày quy định, sai tuyến...).`;
+Cung cấp thông tin bằng tiếng Việt, có cấu trúc rõ ràng, gồm:
+1. Ý nghĩa lâm sàng của mã.
+2. Nguyên tắc mã hóa liên quan theo Thông tư 06/2026/TT-BYT và hướng dẫn kỹ thuật kèm Quyết định 1849/QĐ-BYT (ví dụ: có được dùng làm bệnh chính không, có cần mã chi tiết hơn hoặc mã kèm theo không). Nếu không chắc chắn, nói rõ cần đối chiếu văn bản gốc.
+3. Các điểm cần rà soát trong hồ sơ khi dùng mã này.
+4. Gợi ý phối hợp điều trị Đông - Tây y nếu phù hợp.
+Không khẳng định điều kiện thanh toán BHYT cụ thể; nội dung chỉ để tham khảo.`;
 
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash",
       contents: prompt,
       config: {
-        systemInstruction: "Bạn là một Giám định viên BHYT kỳ cựu và Chuyên gia mã hóa lâm sàng của Bộ Y tế Việt Nam. Hãy phản hồi bằng tiếng Việt chuẩn xác, chi tiết, chuyên nghiệp, hỗ trợ tối đa cho y bác sĩ điều trị."
+        systemInstruction: "Bạn là trợ lý hỗ trợ mã hóa bệnh tật ICD-10 tại Việt Nam. Trả lời bằng tiếng Việt, chính xác, thận trọng: không bịa mã hoặc quy định; khi không chắc chắn hãy nói rõ cần đối chiếu văn bản gốc."
       }
     });
 

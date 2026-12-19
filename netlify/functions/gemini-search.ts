@@ -52,13 +52,16 @@ export const handler = async (event: any, context: any) => {
       }
     });
 
-    const systemInstruction = `Bạn là Trợ lý Mã hóa Y tế và Giám định BHYT chuyên nghiệp tại Việt Nam.
-Nhiệm vụ của bạn là phân tích mô tả lâm sàng, triệu chứng, hoặc bệnh danh tiếng Việt (kể cả Tây y hoặc Đông y) và tra cứu/gợi ý mã hóa phù hợp nhất theo các quy định sau:
-1. Phân loại bệnh tật quốc tế ICD-10 (Tây y).
-2. Quyết định số 1849/QĐ-BYT ban hành Danh mục mã chuẩn đối chiếu dịch vụ kỹ thuật y học cổ truyền và kết hợp YHCT với YHHĐ.
-3. Thông tư số 06/2026/TT-BYT (hoặc bổ sung mới nhất) về danh mục vị thuốc thảo dược và điều kiện thanh toán BHYT.
+    const systemInstruction = `Bạn là trợ lý hỗ trợ mã hóa bệnh tật tại Việt Nam.
+Nhiệm vụ: phân tích mô tả lâm sàng tiếng Việt và gợi ý mã hóa phù hợp theo các căn cứ sau:
+1. Danh mục mã bệnh ICD-10 ban hành kèm Thông tư 06/2026/TT-BYT (quy định về mã hóa bệnh tật, nguyên nhân tử vong theo ICD-10, hiệu lực từ 01/7/2026) và tài liệu hướng dẫn kỹ thuật mã hóa kèm Quyết định 1849/QĐ-BYT.
+2. Bệnh danh y học cổ truyền đối chiếu với mã ICD-10 tương ứng (chỉ gợi ý bệnh danh và mã ICD-10 đối chiếu; không tự tạo mã bệnh YHCT chính thức).
+3. Dịch vụ kỹ thuật và vị thuốc YHCT: chỉ gợi ý tên, không tự tạo mã chính thức nếu không chắc chắn; ghi rõ cần đối chiếu danh mục hiện hành.
 
-Hãy trả về kết quả dưới định dạng JSON chính xác khớp với schema được yêu cầu. Đảm bảo ngôn ngữ phản hồi là tiếng Việt chuẩn y khoa. Lời khuyên thanh toán BHYT phải thực tế và phòng tránh xuất toán.`;
+Quy tắc bắt buộc:
+- Chỉ gợi ý mã ICD-10 có thật; ưu tiên mã chi tiết nhất có thể; cảnh báo nếu mã không được dùng làm bệnh chính.
+- Không khẳng định điều kiện thanh toán BHYT; phần gợi ý hồ sơ chỉ là điểm cần rà soát, kèm lưu ý đối chiếu văn bản gốc.
+- Trả về JSON đúng schema được yêu cầu, bằng tiếng Việt.`;
 
     const responseSchema = {
       type: Type.OBJECT,
@@ -84,9 +87,9 @@ Hãy trả về kết quả dưới định dạng JSON chính xác khớp với
           items: {
             type: Type.OBJECT,
             properties: {
-              code: { type: Type.STRING, description: "Mã chuẩn hóa bệnh danh YHCT (ví dụ YHCT.D01, YHCT.D03... hoặc mã tương đương)" },
+              code: { type: Type.STRING, description: "Bệnh danh YHCT gợi ý; nếu không chắc mã chính thức thì để trống hoặc ghi tên bệnh danh, không tự tạo mã" },
               name: { type: Type.STRING, description: "Tên bệnh danh YHCT (ví dụ Huyễn vựng, Yêu thông, Tiết tả...)" },
-              mappingCode: { type: Type.STRING, description: "Mã ICD-10 đối chiếu tương đương theo Quyết định 1849/QĐ-BYT" },
+              mappingCode: { type: Type.STRING, description: "Mã ICD-10 đối chiếu tương ứng với bệnh danh YHCT" },
               reason: { type: Type.STRING, description: "Lý do chẩn đoán Đông y tương ứng" }
             },
             required: ["code", "name", "mappingCode", "reason"]
@@ -97,7 +100,7 @@ Hãy trả về kết quả dưới định dạng JSON chính xác khớp với
           items: {
             type: Type.OBJECT,
             properties: {
-              code: { type: Type.STRING, description: "Mã dịch vụ kỹ thuật theo Quyết định 1849/QĐ-BYT (ví dụ DVKT.1849.01 hoặc mã tương ứng)" },
+              code: { type: Type.STRING, description: "Tên hoặc mã dịch vụ kỹ thuật gợi ý; không tự tạo mã chính thức nếu không chắc chắn" },
               name: { type: Type.STRING, description: "Tên kỹ thuật trị liệu (Điện châm, Thủy châm, Xoa bóp bấm huyệt, Cứu ngải...)" },
               indication: { type: Type.STRING, description: "Chỉ định y khoa phù hợp" },
               billingNote: { type: Type.STRING, description: "Ghi chú điều kiện thanh toán BHYT để tránh xuất toán" }
