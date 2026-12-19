@@ -1,6 +1,10 @@
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
+import {
+  buildDrugIcdPrompt,
+  normalizeDrugIcdResult
+} from "./netlify/functions/drug-icd";
 
 // Trợ lý AI dùng Groq API (model openai/gpt-oss-120b).
 // Cần biến môi trường GROQ_API_KEY; có thể đổi model bằng GROQ_MODEL.
@@ -126,6 +130,41 @@ Không khẳng định điều kiện thanh toán BHYT cụ thể; nội dung ch
       res.json({ explanation });
     } catch (error: any) {
       console.error("Lỗi giải nghĩa mã y khoa:", error);
+      res.status(500).json({ error: error.message || "Đã xảy ra lỗi khi xử lý yêu cầu." });
+    }
+  });
+
+
+  app.post("/api/ai/drug-icd", async (req, res) => {
+    try {
+      const drugName = String(req.body?.drugName || "").trim();
+      const activeIngredient = String(req.body?.activeIngredient || "").trim();
+      const indications = String(req.body?.indications || "").trim().slice(0, 8000);
+      const icdCodes = (Array.isArray(req.body?.icdCodes) ? req.body.icdCodes : [])
+        .filter((c: any) => c && typeof c.code === "string" && c.code.trim())
+        .slice(0, 20)
+        .map((c: any) => ({
+          code: c.code.trim(),
+          name: typeof c.name === "string" ? c.name.trim() : ""
+        }));
+
+      if (!drugName) {
+        return res.status(400).json({ error: "Yêu cầu nhập tên thuốc." });
+      }
+      if (icdCodes.length === 0) {
+        return res.status(400).json({ error: "Yêu cầu nhập ít nhất một mã ICD-10." });
+      }
+
+      const { systemInstruction, userPrompt } = buildDrugIcdPrompt({
+        drugName,
+        activeIngredient,
+        indications,
+        icdCodes
+      });
+      const content = await callGroq(systemInstruction, userPrompt, true);
+      res.json(normalizeDrugIcdResult(JSON.parse(content), icdCodes));
+    } catch (error: any) {
+      console.error("Lỗi đánh giá thuốc - ICD:", error);
       res.status(500).json({ error: error.message || "Đã xảy ra lỗi khi xử lý yêu cầu." });
     }
   });

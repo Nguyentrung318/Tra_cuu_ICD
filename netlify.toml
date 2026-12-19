@@ -8,6 +8,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/ai/drug-icd"
+  to = "/.netlify/functions/drug-icd"
+  status = 200
+
+[[redirects]]
   from = "/api/ai/explain-code"
   to = "/.netlify/functions/ai-explain"
   status = 200
