@@ -105,7 +105,7 @@ export default function App() {
                 }`}
               >
                 <Sparkles className="h-4 w-4" />
-                Trợ lý AI Gemini
+                Trợ lý AI Groq
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${activeTab === 'ai' ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700"}`}>
                   Gợi ý mã
                 </span>
