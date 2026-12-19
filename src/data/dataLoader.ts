@@ -1,4 +1,5 @@
 import { MedicalCode, CURATED_ICD10_NOTES } from "./medical_codes";
+import { normalizeSearchText } from "./searchUtils";
 
 // ===================== ICD-10 (15.844 mã) =====================
 interface RawIcd10Entry {
@@ -8,6 +9,9 @@ interface RawIcd10Entry {
   cat?: string;
   guide?: string;
   flags?: string[];
+  symbol?: string;
+  block?: string;
+  note?: string;
 }
 
 let icd10Promise: Promise<MedicalCode[]> | null = null;
@@ -26,15 +30,21 @@ export function loadIcd10Codes(): Promise<MedicalCode[]> {
       .then((raw: RawIcd10Entry[]) => {
         return raw.map((item) => {
           const overlay = CURATED_ICD10_NOTES[item.code];
-          const flagsNote = item.flags && item.flags.length > 0 ? item.flags.join(" • ") : undefined;
           const code: MedicalCode = {
             code: item.code,
             name: item.name,
             englishName: item.en,
             type: "icd10",
             category: item.cat || "Khác",
-            note: overlay?.note || flagsNote,
-            guideline: overlay?.guideline || item.guide
+            note: overlay?.note,
+            guideline: overlay?.guideline || item.guide,
+            flags: item.flags && item.flags.length > 0 ? item.flags : undefined,
+            symbol: item.symbol,
+            block: item.block,
+            codingNote: item.note,
+            searchText: normalizeSearchText(
+              `${item.code} ${item.name} ${item.en || ""}`
+            )
           };
           return code;
         });
@@ -73,7 +83,8 @@ export function loadKyThuatCodes(): Promise<MedicalCode[]> {
             code: item.code,
             name: item.name,
             type: "yhct_procedure",
-            category: item.cat || "Khác"
+            category: item.cat || "Khác",
+            searchText: normalizeSearchText(`${item.code} ${item.name}`)
           };
           return code;
         });
@@ -99,7 +110,7 @@ interface RawViThuocEntry {
 let viThuocPromise: Promise<MedicalCode[]> | null = null;
 
 /**
- * Tải toàn bộ 349 vị thuốc Y học cổ truyền (Thông tư 06/2026/TT-BYT)
+ * Tải toàn bộ 349 vị thuốc Y học cổ truyền
  * từ file tĩnh public/data/vi_thuoc.json.
  */
 export function loadViThuocCodes(): Promise<MedicalCode[]> {
@@ -120,7 +131,10 @@ export function loadViThuocCodes(): Promise<MedicalCode[]> {
             type: "herb_tt06",
             category: item.cat || "Khác",
             note: item.origin,
-            guideline: guidelineParts.length > 0 ? guidelineParts.join(" ") : undefined
+            guideline: guidelineParts.length > 0 ? guidelineParts.join(" ") : undefined,
+            searchText: normalizeSearchText(
+              `${item.code} ${item.name} ${item.la || ""}`
+            )
           };
           return code;
         });

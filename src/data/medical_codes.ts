@@ -7,6 +7,12 @@ export interface MedicalCode {
   note?: string;
   guideline?: string;
   mappingCode?: string; // e.g. mapping YHCT disease to ICD-10
+  // Các trường bổ sung cho danh mục ICD-10 theo Thông tư 06/2026/TT-BYT
+  flags?: string[]; // Cảnh báo mã hóa: không dùng làm bệnh chính, cần mã chi tiết hơn...
+  symbol?: string; // † mã nguyên nhân / * mã biểu hiện
+  block?: string; // Khối bệnh, ví dụ "A00-A09 Bệnh truyền nhiễm đường ruột"
+  codingNote?: string; // Ghi chú hướng dẫn mã hóa (Bao gồm / Loại trừ...)
+  searchText?: string; // Chuỗi đã bỏ dấu, tính sẵn để tìm kiếm nhanh không dấu
 }
 
 // Đầy đủ 22 chương bệnh ICD-10 (WHO 2019 / Bộ Y tế Việt Nam ban hành),
@@ -69,7 +75,7 @@ export const KY_THUAT_CHAPTERS: string[] = [
   "28. PHẪU THUẬT TẠO HÌNH THẨM MỸ"
 ];
 
-// Đầy đủ 30 nhóm dược lý Danh mục Vị thuốc Y học cổ truyền (Thông tư 06/2026/TT-BYT),
+// Đầy đủ 30 nhóm dược lý Danh mục Vị thuốc Y học cổ truyền,
 // trích trực tiếp từ bộ dữ liệu 349 vị thuốc (public/data/vi_thuoc.json)
 export const VI_THUOC_GROUPS: string[] = [
   "I. Nhóm phát tán phong hàn",
@@ -196,22 +202,23 @@ export const CURATED_ICD10_NOTES: Record<string, { note?: string; guideline?: st
   }
 };
 
-// MEDICAL_CODES giờ chỉ chứa 9 bệnh danh Y học cổ truyền (đối chiếu ICD-10 theo QĐ 1849),
+// MEDICAL_CODES giờ chỉ chứa 9 bệnh danh Y học cổ truyền mẫu (đối chiếu ICD-10 để tham khảo;
+// mã YHCT.D01-D09 là mã nội bộ của app, chưa phải mã bệnh YHCT chính thức),
 // biên soạn thủ công. Ba danh mục lớn còn lại được tải riêng, bất đồng bộ, để tránh
 // làm phình to bundle JS ban đầu của ứng dụng:
 //  - ICD-10 đầy đủ (15.844 mã)          → public/data/icd10.json
 //  - Dịch vụ kỹ thuật, Phụ lục 01 (19.438 mã) → public/data/ky_thuat.json
-//  - Vị thuốc YHCT, Thông tư 06 (349 vị)      → public/data/vi_thuoc.json
+//  - Vị thuốc YHCT (349 vị)                  → public/data/vi_thuoc.json
 // Xem src/data/dataLoader.ts
 export const MEDICAL_CODES: MedicalCode[] = [
-  // --- Bệnh danh Y học cổ truyền (Mapped to ICD-10 under QĐ 1849) ---
+  // --- Bệnh danh Y học cổ truyền mẫu, đối chiếu ICD-10 để tham khảo ---
   {
     code: "YHCT.D01",
     name: "Tiết tả / Toạt tiết (Tiêu chảy nhiễm khuẩn)",
     type: "yhct_disease",
     category: "Bệnh tỳ vị (Tiêu hóa)",
     mappingCode: "A09",
-    note: "Danh mục đối chiếu theo Quyết định 1849/QĐ-BYT phục vụ lập hồ sơ thanh toán BHYT.",
+    note: "Bệnh danh mẫu đối chiếu ICD-10 để tham khảo; mã YHCT.D01 là mã nội bộ của app.",
     guideline: "Thanh toán kết hợp điện châm huyệt Thiên khu, Túc tam lý và uống bài thuốc Hương sa lục quân tử cát cánh."
   },
   {
@@ -220,7 +227,7 @@ export const MEDICAL_CODES: MedicalCode[] = [
     type: "yhct_disease",
     category: "Bệnh nội tiết, dinh dưỡng và chuyển hóa (E00-E90)",
     mappingCode: "E11",
-    note: "Đối chiếu tương đương đái tháo đường theo Quyết định 1849/QĐ-BYT.",
+    note: "Bệnh danh mẫu đối chiếu tương đương đái tháo đường, chỉ để tham khảo.",
     guideline: "Phối hợp dùng thuốc hạ đường huyết Tây y với các bài thuốc Đông y dưỡng âm sinh tân (Lục vị địa hoàng hoàn)."
   },
   {
@@ -256,7 +263,7 @@ export const MEDICAL_CODES: MedicalCode[] = [
     type: "yhct_disease",
     category: "Bệnh khớp - Cột sống (Cơ xương khớp)",
     mappingCode: "M17",
-    note: "Đối chiếu tương đương Thoái hóa khớp gối theo Quyết định 1849/QĐ-BYT.",
+    note: "Bệnh danh mẫu đối chiếu tương đương thoái hóa khớp gối, chỉ để tham khảo.",
     guideline: "Điện châm quanh khớp gối (Hạc đỉnh, Độc tỵ, Tất nhãn). Đắp thuốc thảo dược tiêu sưng tán hàn. Bài Độc hoạt ký sinh thang."
   },
   {
