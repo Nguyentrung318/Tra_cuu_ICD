@@ -2,82 +2,35 @@ import { useState } from "react";
 import MedicalHeader from "./components/MedicalHeader";
 import SearchPanel from "./components/SearchPanel";
 import AiAssistantPanel from "./components/AiAssistantPanel";
-import NotepadPanel from "./components/NotepadPanel";
+import DrugIcdPanel from "./components/DrugIcdPanel";
 import CodeDetailsModal from "./components/CodeDetailsModal";
-import { PatientCase } from "./types";
 import { MedicalCode } from "./data/medical_codes";
 import { Sparkles, FileSearch, Heart, Info, Landmark, HelpCircle, GraduationCap } from "lucide-react";
 
 export default function App() {
   const [selectedCodeItem, setSelectedCodeItem] = useState<MedicalCode | null>(null);
   
-  const [patientCase, setPatientCase] = useState<PatientCase>({
-    id: "case_" + Math.random().toString(36).substr(2, 9),
-    patientName: "",
-    insuranceId: "",
-    diagnoses: [],
-    procedures: [],
-    herbs: [],
-    createdAt: new Date().toISOString()
-  });
+  // Danh sách mã ICD-10 đã chọn để đánh giá phù hợp Thuốc - ICD
+  const [diagnoses, setDiagnoses] = useState<MedicalCode[]>([]);
 
   const [activeTab, setActiveTab] = useState<'ai' | 'search'>('search');
 
-  // Add an item to the patient case
-  const handleAddToCase = (codeItem: MedicalCode) => {
-    setPatientCase(prev => {
-      const updated = { ...prev };
-      
-      if (codeItem.type === 'icd10' || codeItem.type === 'yhct_disease') {
-        const exists = updated.diagnoses.some(d => d.code === codeItem.code);
-        if (!exists) {
-          updated.diagnoses = [...updated.diagnoses, codeItem];
-        }
-      } else if (codeItem.type === 'yhct_procedure') {
-        const exists = updated.procedures.some(p => p.code === codeItem.code);
-        if (!exists) {
-          updated.procedures = [...updated.procedures, codeItem];
-        }
-      } else if (codeItem.type === 'herb_tt06') {
-        const exists = updated.herbs.some(h => h.code === codeItem.code);
-        if (!exists) {
-          updated.herbs = [...updated.herbs, codeItem];
-        }
-      }
-      
-      return updated;
-    });
+  // Thêm mã ICD-10 vào danh sách đánh giá (bệnh danh YHCT lấy mã ICD đối chiếu)
+  const handleAddDiagnosis = (codeItem: MedicalCode) => {
+    const item: MedicalCode | null =
+      codeItem.type === 'icd10'
+        ? codeItem
+        : codeItem.type === 'yhct_disease' && codeItem.mappingCode
+          ? { ...codeItem, code: codeItem.mappingCode, type: 'icd10' }
+          : null;
+    if (!item) return;
+    setDiagnoses(prev =>
+      prev.some(d => d.code === item.code) ? prev : [...prev, item]
+    );
   };
 
-  // Remove an item from the patient case
-  const handleRemoveItem = (code: string, type: 'icd10' | 'yhct_disease' | 'yhct_procedure' | 'herb_tt06') => {
-    setPatientCase(prev => {
-      const updated = { ...prev };
-      
-      if (type === 'icd10' || type === 'yhct_disease') {
-        updated.diagnoses = updated.diagnoses.filter(d => d.code !== code);
-      } else if (type === 'yhct_procedure') {
-        updated.procedures = updated.procedures.filter(p => p.code !== code);
-      } else if (type === 'herb_tt06') {
-        updated.herbs = updated.herbs.filter(h => h.code !== code);
-      }
-      
-      return updated;
-    });
-  };
-
-  // Reset current patient case
-  const handleReset = () => {
-    setPatientCase({
-      id: "case_" + Math.random().toString(36).substr(2, 9),
-      patientName: "",
-      insuranceId: "",
-      diagnoses: [],
-      procedures: [],
-      herbs: [],
-      createdAt: new Date().toISOString(),
-      customNotes: ""
-    });
+  const handleRemoveDiagnosis = (code: string) => {
+    setDiagnoses(prev => prev.filter(d => d.code !== code));
   };
 
   return (
@@ -131,12 +84,12 @@ export default function App() {
             {activeTab === 'ai' ? (
               <AiAssistantPanel 
                 onSelectCode={setSelectedCodeItem}
-                onAddToCase={handleAddToCase}
+                onAddDiagnosis={handleAddDiagnosis}
               />
             ) : (
               <SearchPanel 
                 onSelectCode={setSelectedCodeItem}
-                onAddToCase={handleAddToCase}
+                onAddDiagnosis={handleAddDiagnosis}
               />
             )}
 
@@ -181,13 +134,12 @@ export default function App() {
 
           </div>
 
-          {/* Right Column: Persistent Interactive Patient Case Notepad (col-span-5) */}
+          {/* Right Column: Đánh giá phù hợp Thuốc - ICD (col-span-5) */}
           <div className="lg:col-span-5">
-            <NotepadPanel 
-              patientCase={patientCase}
-              setPatientCase={setPatientCase}
-              onRemoveItem={handleRemoveItem}
-              onReset={handleReset}
+            <DrugIcdPanel
+              diagnoses={diagnoses}
+              onRemoveDiagnosis={handleRemoveDiagnosis}
+              onClearDiagnoses={() => setDiagnoses([])}
             />
           </div>
 
@@ -207,7 +159,7 @@ export default function App() {
             Nguồn dữ liệu: ICD-10 gồm 15.844 mã theo phụ lục Thông tư 06/2026/TT-BYT (WHO ICD-10);
             dịch vụ kỹ thuật gồm 19.438 mục theo Phụ lục 01; vị thuốc YHCT gồm 349 vị;
             bệnh danh YHCT hiện có 9 mục mẫu đối chiếu, chưa phải danh mục mã YHCT chính thức.
-            Đơn giá trong bảng kê do người dùng tự nhập, app không chứa bảng giá BHYT.
+            Đánh giá Thuốc – ICD chỉ để tham khảo nhanh, không thay thẩm định chính thức.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <p>© 2026 Mã Y Khoa Pro.</p>
