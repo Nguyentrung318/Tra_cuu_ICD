@@ -1,7 +1,47 @@
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import { GoogleGenAI, Type } from "@google/genai";
+
+// Trợ lý AI dùng Groq API (model llama-3.3-70b-versatile).
+// Cần biến môi trường GROQ_API_KEY; có thể đổi model bằng GROQ_MODEL.
+const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+
+async function callGroq(
+  systemInstruction: string,
+  userPrompt: string,
+  jsonMode: boolean
+): Promise<string> {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) {
+    throw new Error("GROQ_API_KEY chưa được cấu hình. Vui lòng thêm trong biến môi trường.");
+  }
+  const response = await fetch(GROQ_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`
+    },
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || DEFAULT_MODEL,
+      temperature: 0.2,
+      ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+      messages: [
+        { role: "system", content: systemInstruction },
+        { role: "user", content: userPrompt }
+      ]
+    })
+  });
+  const data: any = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.error?.message || `Groq API lỗi HTTP ${response.status}`);
+  }
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content) {
+    throw new Error("Không nhận được phản hồi từ mô hình AI.");
+  }
+  return content;
+}
 
 async function startServer() {
   const app = express();
@@ -9,35 +49,13 @@ async function startServer() {
 
   app.use(express.json());
 
-  // Helper to lazily initialize Gemini client
-  let aiInstance: GoogleGenAI | null = null;
-  function getGeminiClient() {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) {
-      throw new Error("GEMINI_API_KEY chưa được cấu hình. Vui lòng thêm trong Settings > Secrets.");
-    }
-    if (!aiInstance) {
-      aiInstance = new GoogleGenAI({
-        apiKey: key,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          }
-        }
-      });
-    }
-    return aiInstance;
-  }
-
   // API endpoints
-  app.post("/api/gemini/search", async (req, res) => {
+  app.post("/api/ai/search", async (req, res) => {
     try {
       const { query } = req.body;
       if (!query) {
         return res.status(400).json({ error: "Yêu cầu cung cấp thông tin lâm sàng." });
       }
-
-      const ai = getGeminiClient();
 
       const systemInstruction = `Bạn là trợ lý hỗ trợ mã hóa bệnh tật tại Việt Nam.
 Nhiệm vụ: phân tích mô tả lâm sàng tiếng Việt và gợi ý mã hóa phù hợp theo các căn cứ sau:
@@ -48,109 +66,49 @@ Nhiệm vụ: phân tích mô tả lâm sàng tiếng Việt và gợi ý mã h�
 Quy tắc bắt buộc:
 - Chỉ gợi ý mã ICD-10 có thật; ưu tiên mã chi tiết nhất có thể; cảnh báo nếu mã không được dùng làm bệnh chính.
 - Không khẳng định điều kiện thanh toán BHYT; phần gợi ý hồ sơ chỉ là điểm cần rà soát, kèm lưu ý đối chiếu văn bản gốc.
-- Trả về JSON đúng schema được yêu cầu, bằng tiếng Việt.`;
+- Trả lời duy nhất bằng một đối tượng JSON hợp lệ, không kèm văn bản ngoài JSON, đúng cấu trúc sau:
+{
+  "clinicalAnalysis": "Phân tích tóm tắt tình trạng lâm sàng dưới góc độ Tây y và YHCT",
+  "icd10Diagnoses": [{"code": "Mã ICD-10, ví dụ M17, I10, E11.9", "name": "Tên bệnh theo danh mục Bộ Y tế", "reason": "Lý do lựa chọn mã"}],
+  "yhctDiseases": [{"code": "Để trống nếu không chắc mã chính thức, không tự tạo mã", "name": "Bệnh danh YHCT, ví dụ Huyễn vựng, Yêu thống", "mappingCode": "Mã ICD-10 đối chiếu tương ứng", "reason": "Lý do chẩn đoán YHCT tương ứng"}],
+  "yhctProcedures": [{"code": "Để trống nếu không chắc mã chính thức", "name": "Tên dịch vụ kỹ thuật gợi ý, ví dụ Điện châm", "indication": "Chỉ định phù hợp", "billingNote": "Điểm cần rà soát trong hồ sơ, không khẳng định điều kiện thanh toán"}],
+  "herbs": [{"code": "Để trống nếu không chắc mã chính thức", "name": "Tên vị thuốc YHCT", "purpose": "Công năng chủ trị phù hợp", "billingNote": "Điểm cần rà soát, không khẳng định điều kiện thanh toán"}],
+  "billingTips": "Gợi ý rà soát hồ sơ trước khi gửi giám định, kèm lưu ý đối chiếu văn bản gốc"
+}
+Mỗi mảng gợi ý 1-4 mục phù hợp nhất; mảng nào không phù hợp thì để rỗng.`;
 
-      const responseSchema = {
-        type: Type.OBJECT,
-        properties: {
-          clinicalAnalysis: {
-            type: Type.STRING,
-            description: "Phân tích tóm tắt tình trạng lâm sàng của bệnh nhân dưới góc độ Đông y và Tây y."
-          },
-          icd10Diagnoses: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                code: { type: Type.STRING, description: "Mã ICD-10 chính xác (ví dụ M17, I10, E11...)" },
-                name: { type: Type.STRING, description: "Tên bệnh theo danh mục Bộ Y tế Việt Nam" },
-                reason: { type: Type.STRING, description: "Lý do lựa chọn mã này dựa trên thông tin lâm sàng cung cấp" }
-              },
-              required: ["code", "name", "reason"]
-            }
-          },
-          yhctDiseases: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                code: { type: Type.STRING, description: "Mã chuẩn hóa bệnh danh YHCT (ví dụ YHCT.D01, YHCT.D03... hoặc mã tương đương)" },
-                name: { type: Type.STRING, description: "Tên bệnh danh YHCT (ví dụ Huyễn vựng, Yêu thống, Tiết tả...)" },
-                mappingCode: { type: Type.STRING, description: "Mã ICD-10 đối chiếu tương ứng với bệnh danh YHCT" },
-                reason: { type: Type.STRING, description: "Lý do chẩn đoán Đông y tương ứng" }
-              },
-              required: ["code", "name", "mappingCode", "reason"]
-            }
-          },
-          yhctProcedures: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                code: { type: Type.STRING, description: "Tên hoặc mã dịch vụ kỹ thuật gợi ý; không tự tạo mã chính thức nếu không chắc chắn" },
-                name: { type: Type.STRING, description: "Tên kỹ thuật trị liệu (Điện châm, Thủy châm, Xoa bóp bấm huyệt, Cứu ngải...)" },
-                indication: { type: Type.STRING, description: "Chỉ định y khoa phù hợp" },
-                billingNote: { type: Type.STRING, description: "Ghi chú điều kiện thanh toán BHYT để tránh xuất toán" }
-              },
-              required: ["code", "name", "indication", "billingNote"]
-            }
-          },
-          herbs: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                code: { type: Type.STRING, description: "Tên vị thuốc YHCT gợi ý; không tự tạo mã chính thức nếu không chắc chắn" },
-                name: { type: Type.STRING, description: "Tên vị thuốc thảo dược cổ truyền" },
-                purpose: { type: Type.STRING, description: "Công năng chủ trị phù hợp với bệnh án" },
-                billingNote: { type: Type.STRING, description: "Quy định thanh toán BHYT đặc thù (giới hạn tỷ lệ chi trả nếu có)" }
-              },
-              required: ["code", "name", "purpose", "billingNote"]
-            }
-          },
-          billingTips: {
-            type: Type.STRING,
-            description: "Lời khuyên thực tế cho cán bộ y tế để tối ưu hóa hồ sơ bệnh án BHYT, tránh bị giám định viên từ chối thanh toán."
-          }
-        },
-        required: ["clinicalAnalysis", "icd10Diagnoses", "yhctDiseases", "yhctProcedures", "herbs", "billingTips"]
-      };
+      const content = await callGroq(
+        systemInstruction,
+        `Hãy phân tích tình trạng lâm sàng sau và đề xuất mã hóa y khoa phù hợp: "${query}"`,
+        true
+      );
+      const result = JSON.parse(content);
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
-        contents: `Hãy phân tích tình trạng lâm sàng sau và đề xuất mã hóa Y khoa phù hợp: "${query}"`,
-        config: {
-          systemInstruction,
-          responseMimeType: "application/json",
-          responseSchema
-        }
+      res.json({
+        clinicalAnalysis: result.clinicalAnalysis || "",
+        icd10Diagnoses: Array.isArray(result.icd10Diagnoses) ? result.icd10Diagnoses : [],
+        yhctDiseases: Array.isArray(result.yhctDiseases) ? result.yhctDiseases : [],
+        yhctProcedures: Array.isArray(result.yhctProcedures) ? result.yhctProcedures : [],
+        herbs: Array.isArray(result.herbs) ? result.herbs : [],
+        billingTips: result.billingTips || ""
       });
-
-      const responseText = response.text;
-      if (!responseText) {
-        return res.status(500).json({ error: "Không nhận được phản hồi từ mô hình AI." });
-      }
-
-      res.json(JSON.parse(responseText.trim()));
     } catch (error: any) {
       console.error("Lỗi tìm kiếm mã y khoa:", error);
       res.status(500).json({ error: error.message || "Đã xảy ra lỗi khi xử lý yêu cầu." });
     }
   });
 
-  app.post("/api/gemini/explain-code", async (req, res) => {
+  app.post("/api/ai/explain-code", async (req, res) => {
     try {
       const { code, type, name } = req.body;
       if (!code) {
         return res.status(400).json({ error: "Yêu cầu cung cấp mã cần giải trình." });
       }
 
-      const ai = getGeminiClient();
-
       const prompt = `Hãy giải thích chi tiết mã y khoa sau:
 Mã: "${code}"
-Tên danh mục: "${name || 'Không rõ'}"
-Loại mã: "${type || 'Không rõ'}"
+Tên danh mục: "${name || "Không rõ"}"
+Loại mã: "${type || "Không rõ"}"
 
 Cung cấp thông tin bằng tiếng Việt, có cấu trúc rõ ràng, gồm:
 1. Ý nghĩa lâm sàng của mã.
@@ -159,15 +117,13 @@ Cung cấp thông tin bằng tiếng Việt, có cấu trúc rõ ràng, gồm:
 4. Gợi ý phối hợp điều trị Đông - Tây y nếu phù hợp.
 Không khẳng định điều kiện thanh toán BHYT cụ thể; nội dung chỉ để tham khảo.`;
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
-        contents: prompt,
-        config: {
-          systemInstruction: "Bạn là trợ lý hỗ trợ mã hóa bệnh tật ICD-10 tại Việt Nam. Trả lời bằng tiếng Việt, chính xác, thận trọng: không bịa mã hoặc quy định; khi không chắc chắn hãy nói rõ cần đối chiếu văn bản gốc."
-        }
-      });
+      const explanation = await callGroq(
+        "Bạn là trợ lý hỗ trợ mã hóa bệnh tật ICD-10 tại Việt Nam. Trả lời bằng tiếng Việt, chính xác, thận trọng: không bịa mã hoặc quy định; khi không chắc chắn hãy nói rõ cần đối chiếu văn bản gốc.",
+        prompt,
+        false
+      );
 
-      res.json({ explanation: response.text });
+      res.json({ explanation });
     } catch (error: any) {
       console.error("Lỗi giải nghĩa mã y khoa:", error);
       res.status(500).json({ error: error.message || "Đã xảy ra lỗi khi xử lý yêu cầu." });
