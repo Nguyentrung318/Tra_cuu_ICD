@@ -23,7 +23,7 @@ View your app in AI Studio: https://ai.studio/apps/8c6104c9-8b09-4f87-af2f-02adc
 
 Repo đã có sẵn `netlify.toml` cấu hình đầy đủ:
 - `build.command = "npm run build"`, `build.publish = "dist"`.
-- 2 redirect trỏ `/api/ai/search` và `/api/ai/explain-code` sang Netlify Functions tương ứng trong `netlify/functions/` (AI dùng Groq, model llama-3.3-70b-versatile).
+- 2 redirect trỏ `/api/ai/search` và `/api/ai/explain-code` sang Netlify Functions tương ứng trong `netlify/functions/` (AI dùng Groq, model openai/gpt-oss-120b).
 - 1 redirect catch-all `/* → /index.html` để React Router (SPA) hoạt động khi tải lại trang — file tĩnh có sẵn trong `dist` (kể cả `dist/data/icd10.json`) vẫn được ưu tiên phục vụ trực tiếp, không bị redirect này ghi đè.
 
 Các bước:

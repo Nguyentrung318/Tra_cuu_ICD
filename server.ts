@@ -2,10 +2,10 @@ import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 
-// Trợ lý AI dùng Groq API (model llama-3.3-70b-versatile).
+// Trợ lý AI dùng Groq API (model openai/gpt-oss-120b).
 // Cần biến môi trường GROQ_API_KEY; có thể đổi model bằng GROQ_MODEL.
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
 
 async function callGroq(
   systemInstruction: string,
