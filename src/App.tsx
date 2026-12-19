@@ -21,7 +21,7 @@ export default function App() {
     createdAt: new Date().toISOString()
   });
 
-  const [activeTab, setActiveTab] = useState<'ai' | 'search'>('ai');
+  const [activeTab, setActiveTab] = useState<'ai' | 'search'>('search');
 
   // Add an item to the patient case
   const handleAddToCase = (codeItem: MedicalCode) => {
@@ -105,9 +105,9 @@ export default function App() {
                 }`}
               >
                 <Sparkles className="h-4 w-4" />
-                Trợ lý Thông minh AI Gemini
+                Trợ lý AI Gemini
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${activeTab === 'ai' ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700"}`}>
-                  Khuyên dùng
+                  Gợi ý mã
                 </span>
               </button>
               <button
@@ -120,9 +120,9 @@ export default function App() {
                 }`}
               >
                 <FileSearch className="h-4 w-4" />
-                Tra cứu Danh mục Thủ công
+                Tra cứu Danh mục
                 <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
-                  Ngoại tuyến
+                  35.640 mục
                 </span>
               </button>
             </div>
@@ -149,7 +149,7 @@ export default function App() {
                 <div>
                   <h4 className="text-xs font-bold text-slate-800 font-display">Thông tư 06/2026/TT-BYT</h4>
                   <p className="text-[10.5px] text-slate-500 leading-relaxed mt-1 font-sans">
-                    Quy định chi tiết điều kiện thanh toán BHYT cho các vị thuốc cổ truyền, tỷ lệ chi trả vị sâm, dược liệu quý.
+                    Quy định về mã hóa bệnh tật, nguyên nhân tử vong theo ICD-10. Phụ lục ban hành danh mục 15.844 mã bệnh, hiệu lực từ 01/7/2026.
                   </p>
                 </div>
               </div>
@@ -161,7 +161,7 @@ export default function App() {
                 <div>
                   <h4 className="text-xs font-bold text-slate-800 font-display">Quyết định 1849/QĐ-BYT</h4>
                   <p className="text-[10.5px] text-slate-500 leading-relaxed mt-1 font-sans">
-                    Quy định bảng mã tương đương Đông - Tây y. Cho phép ánh xạ trực tiếp mã y học cổ truyền sang mã ICD-10 liên thông.
+                    Ban hành tài liệu hướng dẫn kỹ thuật mã hóa bệnh tật, nguyên nhân tử vong theo ICD-10, dùng kèm Thông tư 06/2026/TT-BYT.
                   </p>
                 </div>
               </div>
@@ -171,9 +171,9 @@ export default function App() {
                   <HelpCircle className="h-4.5 w-4.5" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-slate-800 font-display">Ngăn chặn xuất toán</h4>
+                  <h4 className="text-xs font-bold text-slate-800 font-display">Rà soát trước khi gửi giám định</h4>
                   <p className="text-[10.5px] text-slate-500 leading-relaxed mt-1 font-sans">
-                    AI tự động kiểm tra sự tương quan bệnh án, đưa ra ghi chú lâm sàng cần thiết trong hồ sơ để phòng tránh thanh tra từ chối.
+                    App cảnh báo mã không được dùng làm bệnh chính, mã cần chọn chi tiết hơn và gợi ý điểm cần kiểm tra trong hồ sơ. Kết quả chỉ để tham khảo, không thay thế đối chiếu văn bản gốc.
                   </p>
                 </div>
               </div>
@@ -202,12 +202,20 @@ export default function App() {
 
       {/* Footer bar */}
       <footer className="bg-white border-t border-slate-100 py-6 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 font-sans">
-          <p>© 2026 Mã Y Khoa Pro.</p>
-          <div className="flex items-center gap-1">
-            <span>Phát triển với sự tận tâm bởi</span>
-            <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" />
-            <span className="font-semibold text-slate-500">DSCKI.Nguyễn Thành Trung</span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2 text-xs text-slate-400 font-sans">
+          <p className="leading-relaxed">
+            Nguồn dữ liệu: ICD-10 gồm 15.844 mã theo phụ lục Thông tư 06/2026/TT-BYT (WHO ICD-10);
+            dịch vụ kỹ thuật gồm 19.438 mục theo Phụ lục 01; vị thuốc YHCT gồm 349 vị;
+            bệnh danh YHCT hiện có 9 mục mẫu đối chiếu, chưa phải danh mục mã YHCT chính thức.
+            Đơn giá trong bảng kê do người dùng tự nhập, app không chứa bảng giá BHYT.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>© 2026 Mã Y Khoa Pro.</p>
+            <div className="flex items-center gap-1">
+              <span>Phát triển với sự tận tâm bởi</span>
+              <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" />
+              <span className="font-semibold text-slate-500">DSCKI.Nguyễn Thành Trung</span>
+            </div>
           </div>
         </div>
       </footer>
