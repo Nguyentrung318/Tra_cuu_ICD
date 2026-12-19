@@ -26,7 +26,7 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/gemini/explain-code", {
+      const response = await fetch("/api/ai/explain-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -39,7 +39,7 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
         const errData = await response.json().catch(() => null);
         throw new Error(
           errData?.error ||
-            "Không gọi được AI. Kiểm tra biến GEMINI_API_KEY trong cấu hình Netlify."
+            "Không gọi được AI. Kiểm tra biến GROQ_API_KEY trong cấu hình Netlify."
         );
       }
       const data = await response.json();
@@ -213,7 +213,7 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
                   ) : (
                     <>
                       <Sparkles className="h-4 w-4" />
-                      Giải trình chuyên sâu bằng AI Gemini
+                      Giải thích thêm bằng AI Groq
                     </>
                   )}
                 </button>

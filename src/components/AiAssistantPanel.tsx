@@ -51,7 +51,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
     }, 4500);
 
     try {
-      const response = await fetch("/api/gemini/search", {
+      const response = await fetch("/api/ai/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: textToSearch })
@@ -60,7 +60,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
         const errData = await response.json().catch(() => null);
         throw new Error(
           errData?.error ||
-            "Không gọi được AI. Kiểm tra biến GEMINI_API_KEY trong cấu hình Netlify."
+            "Không gọi được AI. Kiểm tra biến GROQ_API_KEY trong cấu hình Netlify."
         );
       }
       const data = await response.json();
@@ -96,7 +96,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
       type,
       category: "Gợi ý từ Trợ lý AI",
       mappingCode,
-      note: "Chẩn đoán được đề xuất bởi trí tuệ nhân tạo Gemini."
+      note: "Chẩn đoán được đề xuất bởi AI Groq, cần kiểm chứng trước khi áp dụng."
     };
     onSelectCode(virtualCode);
   };
@@ -109,7 +109,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
           <BrainCircuit className="h-4 w-4" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-slate-800 font-display">Trợ lý mã hóa AI Gemini</h3>
+          <h3 className="text-sm font-bold text-slate-800 font-display">Trợ lý mã hóa AI Groq</h3>
           <p className="text-[11px] text-slate-400 font-sans">Nhập tóm tắt hồ sơ, AI gợi ý mã ICD-10 và bệnh danh YHCT đối chiếu</p>
         </div>
       </div>
