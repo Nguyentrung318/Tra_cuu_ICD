@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from "react";
-import { Search, Filter, Plus, FileSearch, ArrowRight, Eye, Loader2, AlertTriangle } from "lucide-react";
+import { Search, Filter, Plus, FileSearch, Eye, Loader2, AlertTriangle } from "lucide-react";
 import { MEDICAL_CODES, MedicalCode, MEDICAL_CATEGORIES } from "../data/medical_codes";
 import { loadIcd10Codes, loadKyThuatCodes, loadViThuocCodes } from "../data/dataLoader";
+import { normalizeSearchText, scoreSearchResult } from "../data/searchUtils";
 
 interface SearchPanelProps {
   onSelectCode: (code: MedicalCode) => void;
@@ -57,14 +58,21 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
   // 3 danh mục lớn được nạp bất đồng bộ song song (không nằm trong bundle JS ban đầu)
   const icd10 = useRemoteCodes(loadIcd10Codes, "danh mục ICD-10 đầy đủ");
   const kyThuat = useRemoteCodes(loadKyThuatCodes, "danh mục Dịch vụ kỹ thuật (Phụ lục 01)");
-  const viThuoc = useRemoteCodes(loadViThuocCodes, "danh mục Vị thuốc YHCT (Thông tư 06)");
+  const viThuoc = useRemoteCodes(loadViThuocCodes, "danh mục Vị thuốc YHCT");
 
   const remoteLoading = icd10.loading || kyThuat.loading || viThuoc.loading;
   const remoteErrors = [icd10.error, kyThuat.error, viThuoc.error].filter(Boolean) as string[];
 
-  // Gộp danh mục bệnh danh YHCT (biên soạn thủ công, nhỏ) với 3 bộ dữ liệu lớn tải riêng
+  // Gộp danh mục bệnh danh YHCT (biên soạn thủ công, nhỏ) với 3 bộ dữ liệu lớn tải riêng.
+  // Bệnh danh YHCT được tính sẵn chuỗi tìm kiếm không dấu tại đây.
   const allCodes = useMemo(() => {
-    return [...icd10.codes, ...kyThuat.codes, ...viThuoc.codes, ...MEDICAL_CODES];
+    const yhctDiseases = MEDICAL_CODES.map((item) => ({
+      ...item,
+      searchText: normalizeSearchText(
+        `${item.code} ${item.name} ${item.mappingCode || ""}`
+      )
+    }));
+    return [...icd10.codes, ...kyThuat.codes, ...viThuoc.codes, ...yhctDiseases];
   }, [icd10.codes, kyThuat.codes, viThuoc.codes]);
 
   // Get distinct categories for the selected type to populate second filter
@@ -75,30 +83,33 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
     return MEDICAL_CATEGORIES[selectedType as keyof typeof MEDICAL_CATEGORIES] || [];
   }, [selectedType]);
 
-  // Filter and Search logic
+  // Lọc và tìm kiếm: không phân biệt dấu tiếng Việt, hỗ trợ nhiều từ,
+  // kết quả được xếp hạng (mã khớp chính xác và mã bắt đầu bằng từ khóa đứng trước).
   const filteredCodes = useMemo(() => {
-    return allCodes.filter((item) => {
+    const normalizedQuery = normalizeSearchText(searchQuery);
+    const scored: Array<{ item: MedicalCode; score: number; index: number }> = [];
+
+    allCodes.forEach((item, index) => {
       // 1. Filter by type
-
-      if (selectedType !== "all" && item.type !== selectedType) {
-        return false;
-      }
+      if (selectedType !== "all" && item.type !== selectedType) return;
       // 2. Filter by category
-      if (selectedCategory !== "all" && item.category !== selectedCategory) {
-        return false;
+      if (selectedCategory !== "all" && item.category !== selectedCategory) return;
+      // 3. Search query (không dấu)
+      if (!normalizedQuery) {
+        scored.push({ item, score: 1, index });
+        return;
       }
-      // 3. Search query
-      if (searchQuery.trim() !== "") {
-        const query = searchQuery.toLowerCase();
-        const codeMatch = item.code.toLowerCase().includes(query);
-        const nameMatch = item.name.toLowerCase().includes(query);
-        const engMatch = item.englishName?.toLowerCase().includes(query) || false;
-        const mappingMatch = item.mappingCode?.toLowerCase().includes(query) || false;
-
-        return codeMatch || nameMatch || engMatch || mappingMatch;
-      }
-      return true;
+      const searchText =
+        item.searchText ||
+        normalizeSearchText(`${item.code} ${item.name} ${item.englishName || ""}`);
+      const score = scoreSearchResult(item.code, item.name, searchText, normalizedQuery);
+      if (score > 0) scored.push({ item, score, index });
     });
+
+    if (normalizedQuery) {
+      scored.sort((a, b) => b.score - a.score || a.index - b.index);
+    }
+    return scored.map((entry) => entry.item);
   }, [allCodes, searchQuery, selectedType, selectedCategory]);
 
   // Chỉ render tối đa MAX_RENDERED_RESULTS dòng đầu để đảm bảo hiệu năng UI
@@ -130,12 +141,24 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
       case "yhct_disease":
         return "Bệnh YHCT";
       case "yhct_procedure":
-        return "Thủ thuật YHCT";
+        return "DVKT";
       case "herb_tt06":
-        return "Thuốc TT06";
+        return "Vị thuốc YHCT";
       default:
         return "Khác";
     }
+  };
+
+  // Cảnh báo mã hóa quan trọng cần hiện ngay trên dòng kết quả
+  const getFlagWarning = (item: MedicalCode): string | null => {
+    if (!item.flags || item.flags.length === 0) return null;
+    const important = item.flags.filter(
+      (flag) =>
+        flag.includes("Không được dùng làm bệnh chính") ||
+        flag.includes("Không sử dụng vì có mã cụ thể hơn") ||
+        flag.includes("Chỉ mã hóa nguyên nhân tử vong")
+    );
+    return important.length > 0 ? important.join(" • ") : null;
   };
 
   return (
@@ -151,7 +174,7 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
             <p className="text-[11px] text-slate-400 font-sans">
               {remoteLoading
                 ? "Đang tải đầy đủ danh mục ICD-10, Dịch vụ kỹ thuật & Vị thuốc YHCT..."
-                : "Tìm kiếm tức thì theo Mã số hoặc Tên y học"}
+                : "Tìm kiếm tức thì theo mã hoặc tên, gõ không dấu vẫn tìm được"}
             </p>
           </div>
         </div>
@@ -181,7 +204,7 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
           <Search className="absolute left-3.5 top-3 h-4.5 w-4.5 text-slate-400" />
           <input
             type="text"
-            placeholder="Nhập mã (M17, E11...) hoặc tên bệnh, vị thuốc..."
+            placeholder="Nhập mã (M17, E11...) hoặc tên bệnh, vị thuốc (không dấu cũng được)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
@@ -203,9 +226,9 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
             >
               <option value="all">Tất cả danh mục mã</option>
               <option value="icd10">Tây y (ICD-10)</option>
-              <option value="yhct_disease">Bệnh danh YHCT (1849)</option>
-              <option value="yhct_procedure">Thủ thuật / DVKT YHCT</option>
-              <option value="herb_tt06">Dược liệu / Thuốc (TT06)</option>
+              <option value="yhct_disease">Bệnh danh YHCT (mẫu đối chiếu)</option>
+              <option value="yhct_procedure">Dịch vụ kỹ thuật (Phụ lục 01)</option>
+              <option value="herb_tt06">Vị thuốc YHCT</option>
             </select>
           </div>
 
@@ -230,6 +253,12 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
 
       {/* Results List */}
       <div className="max-h-[380px] overflow-y-auto space-y-2 pr-1">
+        {remoteLoading && filteredCodes.length > 0 && (
+          <div className="flex items-center gap-2 text-[11px] text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-xl px-3 py-2">
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+            <span>Danh mục lớn đang tải, kết quả bên dưới chưa đầy đủ. Chờ vài giây để tra cứu toàn bộ 35.640 mục.</span>
+          </div>
+        )}
         {remoteLoading && filteredCodes.length === 0 ? (
           <div className="text-center py-10 text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
             <Loader2 className="h-8 w-8 mx-auto text-slate-300 mb-2 animate-spin" />
@@ -266,6 +295,12 @@ export default function SearchPanel({ onSelectCode, onAddToCase }: SearchPanelPr
                   {item.mappingCode && (
                     <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-100/60 rounded px-1.5 py-0.2 mt-1">
                       Đối chiếu: #{item.mappingCode}
+                    </span>
+                  )}
+                  {getFlagWarning(item) && (
+                    <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-700 mt-1">
+                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                      {getFlagWarning(item)}
                     </span>
                   )}
                   <span className="block text-[10px] text-slate-400 mt-1 truncate">

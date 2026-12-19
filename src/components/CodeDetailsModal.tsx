@@ -36,7 +36,11 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
         })
       });
       if (!response.ok) {
-        throw new Error("Lỗi khi tải thông tin giải thích từ Gemini API.");
+        const errData = await response.json().catch(() => null);
+        throw new Error(
+          errData?.error ||
+            "Không gọi được AI. Kiểm tra biến GEMINI_API_KEY trong cấu hình Netlify."
+        );
       }
       const data = await response.json();
       setExplanation(data.explanation);
@@ -71,13 +75,13 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
   const getTypeName = (type: string) => {
     switch (type) {
       case "icd10":
-        return "Mã Bệnh Hiện Đại (ICD-10)";
+        return "Mã bệnh ICD-10";
       case "yhct_disease":
-        return "Bệnh Danh YHCT (QĐ 1849)";
+        return "Bệnh danh YHCT (mẫu đối chiếu)";
       case "yhct_procedure":
         return "Dịch vụ kỹ thuật (Phụ lục 01)";
       case "herb_tt06":
-        return "Dược Liệu/Vị Thuốc (TT 06)";
+        return "Vị thuốc YHCT";
       default:
         return "Mã chuẩn hóa";
     }
@@ -119,6 +123,14 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
               <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Phân nhóm / Chương</span>
               <span className="text-xs font-medium text-slate-700 mt-1 block">{codeItem.category}</span>
+              {codeItem.block && (
+                <span className="text-[11px] text-slate-500 mt-0.5 block">Khối: {codeItem.block}</span>
+              )}
+              {codeItem.symbol && (
+                <span className="text-[11px] text-slate-500 mt-0.5 block">
+                  Ký hiệu {codeItem.symbol}: {codeItem.symbol === "†" ? "mã nguyên nhân (etiology)" : "mã biểu hiện (manifestation)"}
+                </span>
+              )}
             </div>
             {codeItem.mappingCode && (
               <div className="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
@@ -128,13 +140,39 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
             )}
           </div>
 
+          {/* Cảnh báo mã hóa theo phụ lục Thông tư 06/2026/TT-BYT */}
+          {codeItem.flags && codeItem.flags.length > 0 && (
+            <div className="flex gap-2.5 bg-amber-50 p-4 rounded-xl border border-amber-200 text-xs text-amber-800 leading-relaxed">
+              <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <strong className="font-semibold block mb-0.5">Cảnh báo mã hóa (Thông tư 06/2026/TT-BYT)</strong>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  {codeItem.flags.map((flag) => (
+                    <li key={flag}>{flag}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* Ghi chú hướng dẫn mã hóa Bao gồm / Loại trừ */}
+          {codeItem.codingNote && (
+            <div className="flex gap-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-700 leading-relaxed">
+              <FileText className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <strong className="font-semibold block mb-0.5">Ghi chú mã hóa (Bao gồm / Loại trừ)</strong>
+                <p className="whitespace-pre-wrap">{codeItem.codingNote}</p>
+              </div>
+            </div>
+          )}
+
           {/* Guidelines and notes */}
           <div className="space-y-4">
             {codeItem.note && (
               <div className="flex gap-2.5 bg-sky-50/40 p-4 rounded-xl border border-sky-100/60 text-xs text-sky-800 leading-relaxed">
                 <FileText className="h-4 w-4 text-sky-500 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="font-semibold block mb-0.5">Hướng dẫn thanh toán BHYT</strong>
+                  <strong className="font-semibold block mb-0.5">Ghi chú tham khảo</strong>
                   {codeItem.note}
                 </div>
               </div>
@@ -158,9 +196,9 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
                 <div className="inline-flex p-3 bg-brand-50 rounded-full text-brand-600 mb-3 animate-pulse">
                   <Sparkles className="h-6 w-6" />
                 </div>
-                <h3 className="text-sm font-semibold text-slate-800">Cần phân tích chuyên sâu của Giám định viên?</h3>
+                <h3 className="text-sm font-semibold text-slate-800">Cần AI giải thích thêm về mã này?</h3>
                 <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1 mb-4">
-                  Sử dụng mô hình AI Gemini 3.5 để trích xuất điều kiện thanh toán, chống chỉ định, hồ sơ bệnh án chuẩn và các lỗi dễ xuất toán.
+                  AI hỗ trợ giải thích ý nghĩa mã và gợi ý các điểm cần kiểm tra trong hồ sơ. Kết quả AI chỉ để tham khảo, cần đối chiếu văn bản gốc trước khi áp dụng.
                 </p>
                 <button
                   onClick={fetchAiExplanation}
@@ -185,7 +223,7 @@ export default function CodeDetailsModal({ codeItem, onClose }: CodeDetailsModal
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-brand-700 font-semibold text-xs uppercase tracking-wider">
                     <Sparkles className="h-4 w-4 animate-pulse" />
-                    Báo cáo Phân tích Giám định AI Gemini
+                    Giải thích của AI (tham khảo)
                   </div>
                   <div className="flex items-center gap-2">
                     <button

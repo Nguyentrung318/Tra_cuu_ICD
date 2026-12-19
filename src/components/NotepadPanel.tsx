@@ -16,29 +16,11 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
   const [customNotes, setCustomNotes] = useState(patientCase.customNotes || "");
   const [copied, setCopied] = useState(false);
 
-  // Maintain separate local price mapping for services and herbal weight/prices
-  const [servicePrices, setServicePrices] = useState<Record<string, number>>({
-    "DVKT.1849.01": 85000,  // Điện châm default
-    "DVKT.1849.02": 120000, // Thủy châm
-    "DVKT.1849.03": 45000,  // Cứu ngải
-    "DVKT.1849.04": 90000,  // Xoa bóp bấm huyệt
-    "DVKT.1849.05": 35000,  // Giác hơi
-    "DVKT.1849.06": 40000,  // Ngâm chân
-    "DVKT.1849.07": 110000, // Xông hơi
-    "DVKT.1849.08": 50000   // Đắp thuốc
-  });
-
+  // Đơn giá do người dùng tự nhập theo bảng giá của bệnh viện.
+  // App không chứa bảng giá BHYT nên mặc định để 0, tránh hiểu nhầm là giá chính thức.
+  const [servicePrices, setServicePrices] = useState<Record<string, number>>({});
   const [herbWeights, setHerbWeights] = useState<Record<string, number>>({}); // weight in grams, default 10g
-  const [herbPrices, setHerbPrices] = useState<Record<string, number>>({
-    "TT06.HERB.01": 4500, // ginseng per gram
-    "TT06.HERB.02": 1500, // đương quy per gram
-    "TT06.HERB.03": 1800, // hoàng kỳ per gram
-    "TT06.HERB.04": 1200, // đan sâm
-    "TT06.HERB.05": 800,  // kim ngân hoa
-    "TT06.HERB.06": 1000, // bạch truật
-    "TT06.HERB.07": 1400, // thục địa
-    "TT06.HERB.08": 600   // cam thảo
-  });
+  const [herbPrices, setHerbPrices] = useState<Record<string, number>>({});
 
   const updateServicePrice = (code: string, price: number) => {
     setServicePrices(prev => ({ ...prev, [code]: price }));
@@ -62,7 +44,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
     let herbCost = 0;
     patientCase.herbs.forEach(herb => {
       const weight = herbWeights[herb.code] !== undefined ? herbWeights[herb.code] : 10; // default 10g
-      const ppg = herbPrices[herb.code] || 500;
+      const ppg = herbPrices[herb.code] || 0;
       herbCost += weight * ppg;
     });
 
@@ -81,7 +63,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
   // Build raw slate text to copy to HIS terminal
   const buildSlateText = () => {
     let text = `==================================================\n`;
-    text += `BẢNG TỔNG HỢP MÃ CHẨN ĐOÁN & CHI PHÍ BHYT (TT 06 & Phụ lục 01)\n`;
+    text += `BẢNG TỔNG HỢP MÃ CHẨN ĐOÁN & CHI PHÍ DỰ KIẾN\n`;
     text += `==================================================\n`;
     text += `Bệnh nhân: ${patientName || "Chưa nhập họ tên"}\n`;
     text += `Mã số thẻ BHYT: ${insuranceId || "Chưa nhập mã thẻ"}\n`;
@@ -104,12 +86,12 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
     } else {
       patientCase.procedures.forEach(proc => {
         const price = servicePrices[proc.code] || 0;
-        text += ` - Mã: ${proc.code} | ${proc.name} | Chi phí BHYT: ${formatVND(price)}\n`;
+        text += ` - Mã: ${proc.code} | ${proc.name} | Đơn giá tự nhập: ${formatVND(price)}\n`;
       });
     }
     text += `\n`;
 
-    text += `[3] THUỐC & DƯỢC LIỆU ÁP DỤNG (TT 06):\n`;
+    text += `[3] VỊ THUỐC Y HỌC CỔ TRUYỀN:\n`;
     if (patientCase.herbs.length === 0) {
       text += ` - (Chưa chỉ định vị thuốc)\n`;
     } else {
@@ -125,9 +107,9 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
     text += `TỔNG CHI PHÍ DANH MỤC BHYT ĐỀ XUẤT:\n`;
     text += ` - Chi phí Dịch vụ kỹ thuật: ${formatVND(totals.serviceCost)}\n`;
     text += ` - Chi phí Thuốc & Dược liệu: ${formatVND(totals.herbCost)}\n`;
-    text += ` => TỔNG CỘNG THANH TOÁN BHYT: ${formatVND(totals.total)}\n`;
+    text += ` => TỔNG CHI PHÍ DỰ KIẾN: ${formatVND(totals.total)}\n`;
     text += `==================================================\n`;
-    text += `* Lập hồ sơ tự động từ Ứng dụng Mã Y Khoa Pro - TT06 & QD1849`;
+    text += `* Lập từ ứng dụng Mã Y Khoa Pro. Đơn giá do người dùng tự nhập, cần đối chiếu bảng giá hiện hành.`;
 
     return text;
   };
@@ -138,6 +120,13 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  const escapeHtml = (value: string) =>
+    value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
 
   const handlePrint = () => {
     // Generate a printable window
@@ -169,16 +158,16 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
         <body>
           <h2>SỞ Y TẾ TỈNH/THÀNH PHỐ</h2>
           <h1>BẢNG TỔNG HỢP KÊ KHAI CHI PHÍ ĐIỀU TRỊ BHYT</h1>
-          <h2>(Theo Thông tư 06/2026/TT-BYT & Quyết định 1849/QĐ-BYT)</h2>
+          <h2>(Mã bệnh ICD-10 theo Thông tư 06/2026/TT-BYT; đơn giá do người dùng tự nhập)</h2>
 
           <table class="meta-table">
             <tr>
-              <td><b>Họ và tên bệnh nhân:</b> ${patientName || "......................................................."}</td>
-              <td><b>Mã thẻ BHYT:</b> ${insuranceId || "........................................."}</td>
+              <td><b>Họ và tên bệnh nhân:</b> ${escapeHtml(patientName) || "......................................................."}</td>
+              <td><b>Mã thẻ BHYT:</b> ${escapeHtml(insuranceId) || "........................................."}</td>
             </tr>
             <tr>
               <td><b>Ngày lập bảng kê:</b> ${new Date().toLocaleDateString("vi-VN")}</td>
-              <td><b>Trạng thái lâm sàng:</b> ${customNotes || "........................................."}</td>
+              <td><b>Trạng thái lâm sàng:</b> ${escapeHtml(customNotes) || "........................................."}</td>
             </tr>
           </table>
 
@@ -188,7 +177,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
               <tr>
                 <th style="width: 15%">Mã ICD-10</th>
                 <th>Tên bệnh chẩn đoán</th>
-                <th style="width: 30%">Mã đối chiếu Đông Y (QĐ 1849)</th>
+                <th style="width: 30%">Mã ICD-10 đối chiếu</th>
               </tr>
             </thead>
             <tbody>
@@ -196,7 +185,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
                 patientCase.diagnoses.map(diag => `
                   <tr>
                     <td><b>${diag.code}</b></td>
-                    <td>${diag.name}</td>
+                    <td>${escapeHtml(diag.name)}</td>
                     <td>${diag.mappingCode ? diag.mappingCode : "Không"}</td>
                   </tr>
                 `).join("")
@@ -210,7 +199,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
               <tr>
                 <th style="width: 15%">Mã DVKT</th>
                 <th>Tên quy trình thủ thuật kỹ thuật</th>
-                <th style="width: 25%; text-align: right">Đơn giá BHYT chi trả</th>
+                <th style="width: 25%; text-align: right">Đơn giá (tự nhập)</th>
               </tr>
             </thead>
             <tbody>
@@ -218,7 +207,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
                 patientCase.procedures.map(proc => `
                   <tr>
                     <td><b>${proc.code}</b></td>
-                    <td>${proc.name}</td>
+                    <td>${escapeHtml(proc.name)}</td>
                     <td style="text-align: right">${formatVND(servicePrices[proc.code] || 0)}</td>
                   </tr>
                 `).join("")
@@ -226,7 +215,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
             </tbody>
           </table>
 
-          <h3>III. DANH MỤC THUỐC / VỊ THUỐC THẢO DƯỢC (TT 06/2026/TT-BYT)</h3>
+          <h3>III. DANH MỤC VỊ THUỐC Y HỌC CỔ TRUYỀN</h3>
           <table class="data-table">
             <thead>
               <tr>
@@ -245,7 +234,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
                   return `
                     <tr>
                       <td><b>${herb.code}</b></td>
-                      <td>${herb.name}</td>
+                      <td>${escapeHtml(herb.name)}</td>
                       <td style="text-align: center">${weight}g</td>
                       <td style="text-align: right">${formatVND(price)}</td>
                       <td style="text-align: right">${formatVND(weight * price)}</td>
@@ -259,7 +248,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
           <div class="total-section">
             <p>Tổng chi phí Thủ thuật: ${formatVND(totals.serviceCost)}</p>
             <p>Tổng chi phí Dược liệu: ${formatVND(totals.herbCost)}</p>
-            <p style="font-size: 16px; color: #0f172a; margin-top: 5px;">TỔNG CỘNG CHI PHÍ BHYT: ${formatVND(totals.total)}</p>
+            <p style="font-size: 16px; color: #0f172a; margin-top: 5px;">TỔNG CHI PHÍ DỰ KIẾN: ${formatVND(totals.total)}</p>
           </div>
 
           <div class="signature-section">
@@ -310,7 +299,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
           </div>
           <div>
             <h3 className="text-sm font-bold font-display text-slate-100">Hồ sơ bệnh án & Thanh toán</h3>
-            <p className="text-[10px] text-slate-400 font-sans">Lập bảng kê BHYT điện tử tức thì</p>
+            <p className="text-[10px] text-slate-400 font-sans">Lập bảng kê dự kiến, đơn giá tự nhập</p>
           </div>
         </div>
         <button
@@ -445,7 +434,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
         {/* Added Herbs */}
         <div className="space-y-1.5">
           <span className="text-[9.5px] uppercase font-bold text-slate-400 tracking-wider block">
-            Vị thuốc đông y (TT 06) ({patientCase.herbs.length})
+            Vị thuốc YHCT ({patientCase.herbs.length})
           </span>
           {patientCase.herbs.length === 0 ? (
             <p className="text-[10px] text-slate-500 italic pl-1">Chưa chọn vị thuốc nào...</p>
@@ -507,7 +496,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
       <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/80 space-y-2">
         <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
           <Calculator className="h-3.5 w-3.5 text-brand-400" />
-          Tổng hợp chi phí bảo lãnh đề xuất
+          Tổng hợp chi phí dự kiến
         </h4>
         <div className="space-y-1.5 text-xs text-slate-300">
           <div className="flex justify-between">
@@ -519,7 +508,7 @@ export default function NotepadPanel({ patientCase, setPatientCase, onRemoveItem
             <span className="font-mono font-semibold">{formatVND(totals.herbCost)}</span>
           </div>
           <div className="flex justify-between border-t border-slate-800 pt-1.5 text-slate-100 font-bold">
-            <span className="text-brand-400">TỔNG THANH TOÁN BHYT:</span>
+            <span className="text-brand-400">TỔNG CHI PHÍ DỰ KIẾN:</span>
             <span className="font-mono text-brand-400 text-sm">{formatVND(totals.total)}</span>
           </div>
         </div>

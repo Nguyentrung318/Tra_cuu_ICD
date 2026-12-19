@@ -16,11 +16,11 @@ export default function MedicalHeader() {
             <h1 className="text-xl font-bold font-display text-slate-800 tracking-tight flex items-center gap-2">
               Mã Y Khoa Pro
               <span className="text-xs bg-brand-100 text-brand-800 px-2 py-0.5 rounded-full font-medium font-sans">
-                v1.2 (2026)
+                v1.3 (2026)
               </span>
             </h1>
             <p className="text-xs text-slate-500 font-sans mt-0.5">
-              Trung tâm Y tế Khu vực Bảo Thắng &middot; Tra cứu chẩn đoán &amp; thanh toán BHYT chuẩn Bộ Y Tế
+              Trung tâm Y tế Khu vực Bảo Thắng &middot; Tra cứu mã bệnh ICD-10, dịch vụ kỹ thuật và vị thuốc YHCT
             </p>
           </div>
         </div>
@@ -37,7 +37,7 @@ export default function MedicalHeader() {
           </div>
           <div className="flex items-center gap-1.5 bg-red-50 text-brand-red-dark px-3 py-1.5 rounded-lg border border-red-100 text-xs">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse"></span>
-            <span>BHYT Liên thông dữ liệu</span>
+            <span>Danh mục ICD-10 theo TT 06/2026</span>
           </div>
         </div>
       </div>

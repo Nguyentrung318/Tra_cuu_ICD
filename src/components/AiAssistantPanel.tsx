@@ -25,9 +25,9 @@ const PRESET_CLINICAL_CASES = [
 
 const LOADING_MED_TIPS = [
   "Đang phân tích lâm sàng... Hãy nhớ ghi nhận đầy đủ Vọng, Văn, Vấn, Thiết trong hồ sơ để BHYT thanh toán dịch vụ châm cứu.",
-  "Đang truy xuất mã Quyết định 1849... Lưu ý các kỹ thuật Điện châm chỉ được thanh toán tối đa 15 ngày một đợt ngoại trú.",
+  "Đang đối chiếu nguyên tắc mã hóa theo Thông tư 06/2026/TT-BYT và hướng dẫn kèm Quyết định 1849/QĐ-BYT...",
   "Đang lập đối chiếu Tây y và Đông y... Chẩn đoán kèm theo cực kỳ quan trọng để bác sĩ chỉ định các vị thuốc bổ trợ.",
-  "Đang chuẩn hóa vị thuốc theo Thông tư 06... Vị thuốc Nhân sâm cần ghi nhận chỉ định đặc biệt suy kiệt nặng để được chi trả."
+  "Đang gợi ý vị thuốc YHCT phù hợp... Đơn giá và điều kiện thanh toán cần đối chiếu danh mục hiện hành của bệnh viện."
 ];
 
 export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssistantPanelProps) {
@@ -57,7 +57,11 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
         body: JSON.stringify({ query: textToSearch })
       });
       if (!response.ok) {
-        throw new Error("Lỗi kết nối máy chủ hoặc GEMINI_API_KEY chưa được cấu hình.");
+        const errData = await response.json().catch(() => null);
+        throw new Error(
+          errData?.error ||
+            "Không gọi được AI. Kiểm tra biến GEMINI_API_KEY trong cấu hình Netlify."
+        );
       }
       const data = await response.json();
       setResult(data);
@@ -106,7 +110,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
         </div>
         <div>
           <h3 className="text-sm font-bold text-slate-800 font-display">Trợ lý mã hóa AI Gemini</h3>
-          <p className="text-[11px] text-slate-400 font-sans">Phân tích tóm tắt hồ sơ, tự động gợi ý mã ICD-10 & QĐ 1849</p>
+          <p className="text-[11px] text-slate-400 font-sans">Nhập tóm tắt hồ sơ, AI gợi ý mã ICD-10 và bệnh danh YHCT đối chiếu</p>
         </div>
       </div>
 
@@ -248,7 +252,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
           {result.yhctDiseases && result.yhctDiseases.length > 0 && (
             <div className="space-y-2">
               <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                2. Bệnh danh Đông Y đối chiếu tương đương (QĐ 1849)
+                2. Bệnh danh YHCT đối chiếu (gợi ý của AI, cần kiểm chứng)
               </h5>
               <div className="space-y-1.5">
                 {result.yhctDiseases.map((diag) => (
@@ -287,7 +291,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
             </div>
           )}
 
-          {/* Procedures under QD 1849 */}
+          {/* Procedures */}
           {result.yhctProcedures && result.yhctProcedures.length > 0 && (
             <div className="space-y-2">
               <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -331,11 +335,11 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
             </div>
           )}
 
-          {/* Herbs and remedies under TT 06 */}
+          {/* Herbs and remedies */}
           {result.herbs && result.herbs.length > 0 && (
             <div className="space-y-2">
               <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                4. Đề xuất vị thuốc / thảo dược phù hợp (TT 06/2026/TT-BYT)
+                4. Gợi ý vị thuốc YHCT phù hợp
               </h5>
               <div className="space-y-1.5">
                 {result.herbs.map((herb, idx) => (
@@ -379,7 +383,7 @@ export default function AiAssistantPanel({ onSelectCode, onAddToCase }: AiAssist
           <div className="bg-emerald-50 border border-emerald-100 p-4 rounded-xl space-y-2">
             <h4 className="text-xs font-bold text-emerald-800 flex items-center gap-1.5 uppercase tracking-wider">
               <ClipboardCheck className="h-4 w-4 text-emerald-600 animate-pulse" />
-              Khuyến cáo giám định & phòng ngừa xuất toán (BHYT)
+              Gợi ý rà soát hồ sơ trước khi gửi giám định (tham khảo)
             </h4>
             <p className="text-xs text-emerald-700 leading-relaxed font-sans font-medium">{result.billingTips}</p>
           </div>
